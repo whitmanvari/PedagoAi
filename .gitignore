@@ -1,10 +1,4 @@
-# ==============================================================================
-# PedagoAI - .gitignore (.NET 8 / C# + React / Vite + Secrets)
-# ==============================================================================
-
-# ------------------------------------------------------------------------------
-# Environment & Secret Files (API keys, JWT secrets, DB connection strings)
-# ------------------------------------------------------------------------------
+# Secrets & env
 .env
 .env.*
 !.env.example
@@ -18,9 +12,7 @@ secrets.json
 *.key
 *.pem
 
-# ------------------------------------------------------------------------------
-# .NET 8 / C# / Visual Studio / Rider
-# ------------------------------------------------------------------------------
+# .NET
 [Bb]in/
 [Oo]bj/
 [Ll]og/
@@ -50,7 +42,6 @@ artifacts/
 *.dbmdl
 *.dbproj.schemaview
 *.jfm
-*.pfx
 *.publishsettings
 *.pubxml
 *.pubxml.user
@@ -73,7 +64,7 @@ coverage/
 *.coveragexml
 *.trx
 
-# EF Core / SQLite / LocalDB temporary files
+# Database
 *.mdf
 *.ldf
 *.ndf
@@ -83,9 +74,7 @@ coverage/
 *.sqlite
 *.sqlite3
 
-# ------------------------------------------------------------------------------
-# Node.js / React / Vite
-# ------------------------------------------------------------------------------
+# Node / React / Vite
 node_modules/
 jspm_packages/
 dist/
@@ -110,9 +99,7 @@ lerna-debug.log*
 .yarn/build-state.yml
 .yarn/install-state.gz
 
-# ------------------------------------------------------------------------------
-# OS & Editor Files
-# ------------------------------------------------------------------------------
+# OS & Editor
 .DS_Store
 .DS_Store?
 ._*

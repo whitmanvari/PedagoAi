@@ -1,0 +1,48 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using PedagoAI.Business.Options;
+using PedagoAI.Business.Privacy;
+using PedagoAI.Business.Services.Auth;
+using PedagoAI.DataAccess.Repositories;
+using PedagoAI.DataAccess.UnitOfWork;
+
+namespace PedagoAI.Business;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddBusinessServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<JwtOptions>(options =>
+        {
+            var section = configuration.GetSection(JwtOptions.SectionName);
+            options.Key = section[nameof(JwtOptions.Key)] ?? string.Empty;
+            options.Issuer = section[nameof(JwtOptions.Issuer)] ?? options.Issuer;
+            options.Audience = section[nameof(JwtOptions.Audience)] ?? options.Audience;
+            if (int.TryParse(section[nameof(JwtOptions.ExpiryMinutes)], out var expiryMinutes))
+            {
+                options.ExpiryMinutes = expiryMinutes;
+            }
+        });
+
+        services.Configure<AiOptions>(options =>
+        {
+            var section = configuration.GetSection(AiOptions.SectionName);
+            options.Provider = section[nameof(AiOptions.Provider)] ?? options.Provider;
+            options.ApiKey = section[nameof(AiOptions.ApiKey)] ?? string.Empty;
+            options.Model = section[nameof(AiOptions.Model)] ?? options.Model;
+            if (int.TryParse(section[nameof(AiOptions.TimeoutSeconds)], out var timeoutSeconds))
+            {
+                options.TimeoutSeconds = timeoutSeconds;
+            }
+        });
+
+        services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IAuthBusinessService, AuthBusinessService>();
+        services.AddSingleton<IPiiSanitizerService, PiiSanitizerService>();
+
+        return services;
+    }
+}

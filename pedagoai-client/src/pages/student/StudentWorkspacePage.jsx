@@ -23,9 +23,11 @@ export default function StudentWorkspacePage() {
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <ModuleCard
           icon={Users}
-          badge="Yakında"
+          badge="Aktif"
           title="Sınıflarım ve Katılım Kodu"
           description="Öğretmeninin paylaştığı katılım koduyla sınıflara katılabilir ve aktif derslerini görebilirsin."
+          to="/student/classrooms"
+          actionLabel="Sınıflarıma Git"
         />
         <ModuleCard
           icon={BookOpen}

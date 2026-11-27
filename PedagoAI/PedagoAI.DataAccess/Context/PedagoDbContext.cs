@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using PedagoAI.Entities.Classrooms;
 using PedagoAI.Entities.Common;
 using PedagoAI.Entities.Governance;
 using PedagoAI.Entities.Identity;
@@ -14,6 +15,8 @@ public class PedagoDbContext : IdentityDbContext<ApplicationUser, IdentityRole<G
     }
 
     public DbSet<AiGenerationLog> AiGenerationLogs => Set<AiGenerationLog>();
+    public DbSet<Classroom> Classrooms => Set<Classroom>();
+    public DbSet<ClassroomMember> ClassroomMembers => Set<ClassroomMember>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

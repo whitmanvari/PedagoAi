@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddAutoMapper(typeof(AuthMappingProfile).Assembly);
         services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
         services.AddScoped<IAuthAppService, AuthAppService>();
+        services.AddScoped<IClassroomAppService, ClassroomAppService>();
 
         return services;
     }

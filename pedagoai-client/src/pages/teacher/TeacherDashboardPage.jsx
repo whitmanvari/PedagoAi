@@ -23,9 +23,11 @@ export default function TeacherDashboardPage() {
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <ModuleCard
           icon={Users}
-          badge="Yakında"
+          badge="Aktif"
           title="Classroom Hub"
-          description="Sınıf oluşturma, katılım kodu yönetimi, öğrenci listeleri ve onaylı içerik yayınlama."
+          description="Sınıf oluşturma, katılım kodu yönetimi, öğrenci listeleri ve sınıf düzenleme."
+          to="/teacher/classrooms"
+          actionLabel="Sınıflarıma Git"
         />
         <ModuleCard
           icon={Sparkles}

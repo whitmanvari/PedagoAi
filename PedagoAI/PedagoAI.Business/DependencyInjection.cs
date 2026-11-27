@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PedagoAI.Business.Options;
 using PedagoAI.Business.Privacy;
 using PedagoAI.Business.Services.Auth;
+using PedagoAI.Business.Services.Classrooms;
 using PedagoAI.DataAccess.Repositories;
 using PedagoAI.DataAccess.UnitOfWork;
 
@@ -37,10 +38,12 @@ public static class DependencyInjection
         });
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+        services.AddScoped<IClassroomRepository, ClassroomRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IAuthBusinessService, AuthBusinessService>();
+        services.AddScoped<IClassroomBusinessService, ClassroomBusinessService>();
         services.AddSingleton<IPiiSanitizerService, PiiSanitizerService>();
 
         return services;

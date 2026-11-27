@@ -16,14 +16,14 @@ import { closeSidebar } from '../../store/uiSlice';
 const NAV_BY_ROLE = {
   Teacher: [
     { label: 'Öğretmen Paneli', to: '/teacher/dashboard', icon: LayoutDashboard },
-    { label: 'Sınıflar', to: null, icon: Users, badge: 'Yakında' },
+    { label: 'Sınıflarım', to: '/teacher/classrooms', icon: Users },
     { label: 'AI Teaching Studio', to: null, icon: Sparkles, badge: 'Yakında' },
     { label: 'Ölçme & Değerlendirme', to: null, icon: ClipboardCheck, badge: 'Yakında' },
     { label: 'Öğrenme Analitiği', to: null, icon: BarChart3, badge: 'Yakında' },
   ],
   Student: [
     { label: 'Çalışma Alanım', to: '/student/workspace', icon: BookOpen },
-    { label: 'Sınıflarım', to: null, icon: Users, badge: 'Yakında' },
+    { label: 'Sınıflarım', to: '/student/classrooms', icon: Users },
     { label: 'Sokratik Asistan & Quiz', to: null, icon: Sparkles, badge: 'Yakında' },
     { label: 'Gelişim Takibim', to: null, icon: BarChart3, badge: 'Yakında' },
   ],

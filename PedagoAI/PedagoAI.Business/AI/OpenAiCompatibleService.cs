@@ -571,7 +571,7 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
 
     private List<string> BuildCandidateModels()
     {
-        var primary = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-3.8-flash" : _options.Model.Trim();
+        var primary = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-3.5-flash-lite" : _options.Model.Trim();
         var list = new List<string> { primary };
 
         if (_options.FallbackModels is not null)
@@ -772,7 +772,7 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
         Func<T> fallbackFactory,
         CancellationToken cancellationToken)
     {
-        var modelName = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-3.8-flash" : _options.Model;
+        var modelName = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-3.5-flash-lite" : _options.Model;
         var provider = string.IsNullOrWhiteSpace(_options.Provider) ? "GeminiOpenAICompatible" : _options.Provider;
 
         if (!HasConfiguredApiKey())

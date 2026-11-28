@@ -63,6 +63,8 @@ export default function AdminDashboardPage() {
         <ModuleCard
           icon={Users}
           badge="Aktif"
+          tone="lavender"
+          previewTags={['Rol Filtresi', 'Hesap Durumu']}
           title="Kullanıcı & Rol Yönetimi"
           description="Kayıtlı öğretmen, öğrenci ve yöneticileri filtreleyin; hesapları güvenle aktif veya pasif duruma alın."
           to="/admin/users"
@@ -71,6 +73,8 @@ export default function AdminDashboardPage() {
         <ModuleCard
           icon={Activity}
           badge="Aktif"
+          tone="mint"
+          previewTags={['Token & Gecikme', 'PII-Free']}
           title="AI Kullanım & Denetim"
           description="PII içermeyen AI çağrı sayısı, başarı oranı, token tüketimi ve ortalama gecikme grafiklerini izleyin."
           to="/admin/ai-usage"
@@ -79,6 +83,8 @@ export default function AdminDashboardPage() {
         <ModuleCard
           icon={ShieldCheck}
           badge="Aktif"
+          tone="butter"
+          previewTags={['Rate Limit', 'KVKK']}
           title="KVKK & Güvenlik Durumu"
           description="PII maskeleme katmanı, hesap kilitleme ve kullanıcı/IP bazlı rate limiting politikalarını doğrulayın."
           to="/admin/ai-usage"

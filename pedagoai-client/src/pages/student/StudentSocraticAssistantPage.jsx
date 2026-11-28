@@ -18,6 +18,7 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
+import PedagoMascot from '../../components/common/PedagoMascot';
 
 const HINT_LABELS = {
   1: 'İpucu Düzeyi 1 • Kavramsal Hatırlatma',
@@ -187,17 +188,22 @@ export default function StudentSocraticAssistantPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 rounded-2xl border border-emerald-100 bg-gradient-to-r from-emerald-600 to-teal-700 p-6 text-white shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-            <Sparkles className="h-3.5 w-3.5" />
-            Öğretmen Kontrollü Sokratik Rehber
-          </span>
-          <h1 className="mt-2.5 text-2xl font-bold tracking-tight">Sokratik AI Öğrenme Asistanı</h1>
-          <p className="mt-1 max-w-2xl text-sm text-emerald-50">
-            Doğrudan cevabı vermek yerine seni adım adım düşünmeye yönlendiren ipuçları ve Sokratik
-            sorularla konuyu kendi başına keşfetmene yardımcı olur.
-          </p>
+      <div className="flex flex-col gap-4 rounded-3xl border border-emerald-100 bg-gradient-to-r from-[#0F4C45] via-[#12665B] to-[#0D5C63] p-6 text-white shadow-sm lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-start gap-4">
+          <PedagoMascot size="md" mood={sending ? 'thinking' : 'happy'} className="hidden sm:inline-flex" />
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+              <Sparkles className="h-3.5 w-3.5" />
+              Öğretmen Kontrollü Sokratik Rehber
+            </span>
+            <h1 className="mt-2.5 font-serif text-2xl font-semibold tracking-tight">
+              Sokratik AI Öğrenme Asistanı
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-emerald-50">
+              Doğrudan cevabı vermek yerine seni adım adım düşünmeye yönlendiren ipuçları ve Sokratik
+              sorularla konuyu kendi başına keşfetmene yardımcı olur.
+            </p>
+          </div>
         </div>
 
         <select
@@ -383,13 +389,14 @@ export default function StudentSocraticAssistantPage() {
                   return (
                     <div
                       key={msg.id}
-                      className={`flex ${isStudent ? 'justify-end' : 'justify-start'}`}
+                      className={`flex items-end gap-2.5 ${isStudent ? 'justify-end' : 'justify-start'}`}
                     >
+                      {!isStudent && <PedagoMascot size="xs" mood="happy" className="mb-1" />}
                       <div
                         className={`max-w-[85%] rounded-2xl p-4 text-sm ${
                           isStudent
                             ? 'bg-indigo-600 text-white'
-                            : 'border border-emerald-100 bg-emerald-50/60 text-slate-800'
+                            : 'border border-emerald-100 bg-emerald-50/70 text-slate-800'
                         }`}
                       >
                         {!isStudent && (
@@ -424,6 +431,13 @@ export default function StudentSocraticAssistantPage() {
                     </div>
                   );
                 })}
+
+                {sending && (
+                  <div className="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 px-4 py-3 text-xs font-semibold text-emerald-800">
+                    <PedagoMascot size="xs" mood="thinking" />
+                    <span>Sokratik rehberin senin için yönlendirici bir soru hazırlıyor...</span>
+                  </div>
+                )}
               </div>
 
               {activeSession.isClosed ? (

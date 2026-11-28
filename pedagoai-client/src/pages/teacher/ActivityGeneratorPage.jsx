@@ -26,6 +26,7 @@ import Input from '../../components/common/Input';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import InteractiveStepDeck from '../../components/common/InteractiveStepDeck';
 import StudioNavigationTabs from '../../features/studio/StudioNavigationTabs';
 import ContentStatusBadge from '../../features/studio/ContentStatusBadge';
 import PublishContentModal from '../../features/studio/PublishContentModal';
@@ -292,6 +293,10 @@ export default function ActivityGeneratorPage() {
         </form>
       </div>
 
+      {generating && (
+        <LoadingSpinner ai message="PedagoAI sınıf içi etkileşimli etkinlik adımlarını hazırlıyor..." />
+      )}
+
       {loadingList ? (
         <LoadingSpinner message="Etkinlikleriniz yükleniyor..." />
       ) : error && activities.length === 0 ? (
@@ -395,6 +400,46 @@ export default function ActivityGeneratorPage() {
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                   <span>API anahtarı tanımlı olmadığı için geliştirme örnek taslağı oluşturuldu.</span>
                 </div>
+              )}
+
+              {fromLines(draft.instructionsText).length > 0 && (
+                <InteractiveStepDeck
+                  title="Etkileşimli Etkinlik Akışı"
+                  subtitle="Uygulama adımlarını numaralı sekmelerle ve yatay kartlarla hızla gözden geçirin."
+                  steps={[
+                    ...(draft.objective
+                      ? [
+                          {
+                            title: 'Hedef ve Kurgu',
+                            meta: `${draft.durationMinutes || 20} dk`,
+                            description: draft.objective,
+                            blocks: [
+                              ...(draft.groupStructure
+                                ? [{ label: 'Grup Yapısı', text: draft.groupStructure }]
+                                : []),
+                              ...(fromLines(draft.materialsText).length > 0
+                                ? [{ label: 'Gerekli Materyaller', items: fromLines(draft.materialsText) }]
+                                : []),
+                            ],
+                          },
+                        ]
+                      : []),
+                    ...fromLines(draft.instructionsText).map((stepText, idx) => ({
+                      title: `Uygulama Adımı ${idx + 1}`,
+                      meta: draft.activityType || 'Etkinlik',
+                      blocks: [{ label: 'Yönerge', text: stepText }],
+                    })),
+                    ...(draft.assessmentCheck
+                      ? [
+                          {
+                            title: 'Değerlendirme Kontrolü',
+                            meta: 'Kapanış',
+                            blocks: [{ label: 'Kontrol Kriteri', text: draft.assessmentCheck }],
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">

@@ -22,27 +22,27 @@ export default function Topbar() {
     : 'PA';
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-sm sm:px-6">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-stone-200/75 bg-[#FDFCF9]/80 px-4 backdrop-blur-md sm:px-6">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={() => dispatch(toggleSidebar())}
-          className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+          className="rounded-xl p-2 text-slate-600 hover:bg-stone-100 lg:hidden"
           aria-label="Menüyü aç"
         >
           <Menu className="h-5 w-5" />
         </button>
         <div className="hidden sm:block">
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-            PedagoAI Platformu
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+            PedagoAI
           </p>
-          <p className="text-sm font-semibold text-slate-800">
+          <p className="font-serif text-sm font-semibold text-slate-800">
             Öğretim Tasarımı ve Öğrenme Analitiği
           </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3.5">
         <div className="flex items-center gap-3">
           <div className="hidden text-right sm:block">
             <p className="text-sm font-semibold text-slate-900">{fullName}</p>
@@ -50,7 +50,7 @@ export default function Topbar() {
               <RoleBadge role={role} />
             </div>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 ring-2 ring-white shadow-2xs">
             {initials}
           </div>
         </div>
@@ -58,7 +58,7 @@ export default function Topbar() {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-rose-600"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
         >
           <LogOut className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Çıkış Yap</span>

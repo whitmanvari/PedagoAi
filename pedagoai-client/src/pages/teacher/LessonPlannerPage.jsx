@@ -27,6 +27,7 @@ import Input from '../../components/common/Input';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import InteractiveStepDeck from '../../components/common/InteractiveStepDeck';
 import StudioNavigationTabs from '../../features/studio/StudioNavigationTabs';
 import ContentStatusBadge from '../../features/studio/ContentStatusBadge';
 import PublishContentModal from '../../features/studio/PublishContentModal';
@@ -286,6 +287,10 @@ export default function LessonPlannerPage() {
         </form>
       </div>
 
+      {generating && (
+        <LoadingSpinner ai message="PedagoAI seçtiğiniz öğretim modeline göre ders planını oluşturuyor..." />
+      )}
+
       {loadingList ? (
         <LoadingSpinner message="Ders planlarınız yükleniyor..." />
       ) : error && lessonPlans.length === 0 ? (
@@ -416,6 +421,30 @@ export default function LessonPlannerPage() {
                   Bu ders planı henüz taslak aşamasındadır. Düzenlemelerinizi kontrol ettikten sonra
                   <strong> Onayla</strong> butonuna basarak sınıfta yayınlanabilir hâle getirebilirsiniz.
                 </div>
+              )}
+
+              {draft.phases.length > 0 && (
+                <InteractiveStepDeck
+                  title="Etkileşimli Ders Aşamaları"
+                  subtitle="Numaralı adımlara tıklayarak veya kartları yatay kaydırarak tüm ders akışını önizleyin."
+                  steps={draft.phases.map((phase, idx) => ({
+                    title: phase.phaseName || `Aşama ${idx + 1}`,
+                    meta: `${phase.durationMinutes || 5} dk`,
+                    blocks: [
+                      {
+                        label: 'Öğretmen Uygulamaları',
+                        items: fromLines(phase.teacherActionsText),
+                      },
+                      {
+                        label: 'Öğrenci Etkinlikleri',
+                        items: fromLines(phase.studentActionsText),
+                      },
+                      ...(fromLines(phase.materialsText).length > 0
+                        ? [{ label: 'Materyaller', items: fromLines(phase.materialsText) }]
+                        : []),
+                    ],
+                  }))}
+                />
               )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">

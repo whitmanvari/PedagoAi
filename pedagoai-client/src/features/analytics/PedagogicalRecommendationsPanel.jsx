@@ -67,7 +67,14 @@ export default function PedagogicalRecommendationsPanel({
         </Button>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-5 space-y-5">
+        {generating && (
+          <LoadingSpinner
+            ai
+            message="PedagoAI sınıfınızın gerçek metriklerinden pedagojik öneriler hazırlıyor..."
+          />
+        )}
+
         {loading ? (
           <LoadingSpinner message="Pedagojik öneriler yükleniyor..." />
         ) : recommendations.length === 0 ? (

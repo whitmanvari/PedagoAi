@@ -26,6 +26,7 @@ import Input from '../../components/common/Input';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import InteractiveStepDeck from '../../components/common/InteractiveStepDeck';
 import StudioNavigationTabs from '../../features/studio/StudioNavigationTabs';
 import ContentStatusBadge from '../../features/studio/ContentStatusBadge';
 import PublishContentModal from '../../features/studio/PublishContentModal';
@@ -301,6 +302,10 @@ export default function LearningMaterialsPage() {
         </form>
       </div>
 
+      {generating && (
+        <LoadingSpinner ai message="PedagoAI yapılandırılmış öğrenme materyali bölümlerini üretiyor..." />
+      )}
+
       {loadingList ? (
         <LoadingSpinner message="Materyalleriniz yükleniyor..." />
       ) : error && materials.length === 0 ? (
@@ -406,6 +411,42 @@ export default function LearningMaterialsPage() {
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                   <span>API anahtarı tanımlı olmadığı için geliştirme örnek taslağı oluşturuldu.</span>
                 </div>
+              )}
+
+              {draft.sections.length > 0 && (
+                <InteractiveStepDeck
+                  title="Etkileşimli Materyal Bölümleri"
+                  subtitle="Materyalin her bölümünü numaralı sekmelerle inceleyebilir, aşağıdan detaylı düzenleme yapabilirsiniz."
+                  steps={[
+                    ...draft.sections.map((section, idx) => ({
+                      title: section.heading || `Bölüm ${idx + 1}`,
+                      meta: MATERIAL_TYPE_LABELS[draft.materialType] || draft.materialType,
+                      blocks: [
+                        { label: 'İçerik', text: section.body },
+                        ...(fromLines(section.promptsText).length > 0
+                          ? [{ label: 'Tartışma Soruları', items: fromLines(section.promptsText) }]
+                          : []),
+                      ],
+                    })),
+                    ...(fromLines(draft.keyTakeawaysText).length > 0 ||
+                    fromLines(draft.practiceQuestionsText).length > 0
+                      ? [
+                          {
+                            title: 'Özet ve Alıştırmalar',
+                            meta: 'Pekiştirme',
+                            blocks: [
+                              ...(fromLines(draft.keyTakeawaysText).length > 0
+                                ? [{ label: 'Temel Çıkarımlar', items: fromLines(draft.keyTakeawaysText) }]
+                                : []),
+                              ...(fromLines(draft.practiceQuestionsText).length > 0
+                                ? [{ label: 'Alıştırma Soruları', items: fromLines(draft.practiceQuestionsText) }]
+                                : []),
+                            ],
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

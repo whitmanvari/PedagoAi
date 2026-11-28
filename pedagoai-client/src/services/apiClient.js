@@ -36,6 +36,18 @@ apiClient.interceptors.response.use(
   (error) => {
     const status = error?.response?.status;
     const requestUrl = error?.config?.url || '';
+    const responseData = error?.response?.data;
+
+    if (requestUrl.includes('/ai/')) {
+      console.error('[PedagoAI AI Hatası]', {
+        url: requestUrl,
+        status: status || 'NETWORK_OR_TIMEOUT',
+        errorCode: responseData?.errorCode || error?.code,
+        message: responseData?.message || error?.message,
+        errors: responseData?.errors || null,
+        response: responseData || null,
+      });
+    }
 
     if (status === 401 && !requestUrl.includes('/auth/login') && !requestUrl.includes('/auth/register')) {
       if (storeRef && logoutActionRef) {

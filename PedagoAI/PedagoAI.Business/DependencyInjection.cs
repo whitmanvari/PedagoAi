@@ -34,9 +34,32 @@ public static class DependencyInjection
             options.BaseUrl = section[nameof(AiOptions.BaseUrl)] ?? options.BaseUrl;
             options.ApiKey = section[nameof(AiOptions.ApiKey)] ?? string.Empty;
             options.Model = section[nameof(AiOptions.Model)] ?? options.Model;
+
+            var configuredFallbacks = section.GetSection(nameof(AiOptions.FallbackModels))
+                .GetChildren()
+                .Select(c => c.Value)
+                .Where(v => !string.IsNullOrWhiteSpace(v))
+                .Select(v => v!.Trim())
+                .ToList();
+
+            if (configuredFallbacks.Count > 0)
+            {
+                options.FallbackModels = configuredFallbacks;
+            }
+
             if (int.TryParse(section[nameof(AiOptions.TimeoutSeconds)], out var timeoutSeconds))
             {
                 options.TimeoutSeconds = timeoutSeconds;
+            }
+
+            if (int.TryParse(section[nameof(AiOptions.PerAttemptTimeoutSeconds)], out var perAttemptTimeoutSeconds))
+            {
+                options.PerAttemptTimeoutSeconds = perAttemptTimeoutSeconds;
+            }
+
+            if (int.TryParse(section[nameof(AiOptions.MaxOutputTokens)], out var maxOutputTokens))
+            {
+                options.MaxOutputTokens = maxOutputTokens;
             }
         });
 

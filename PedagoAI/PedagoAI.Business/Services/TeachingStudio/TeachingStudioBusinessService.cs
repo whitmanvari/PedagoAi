@@ -42,7 +42,7 @@ public class TeachingStudioBusinessService : ITeachingStudioBusinessService
         if (!aiResult.IsSuccess || aiResult.Data is null)
         {
             return BusinessResult<GeneratedItemOutcome<LessonPlan>>.Failure(
-                502,
+                aiResult.ErrorCode == "HTTP_503" ? 503 : 502,
                 aiResult.ErrorCode ?? "AI_PROVIDER_ERROR",
                 aiResult.ErrorMessage ?? "Ders planı taslağı üretilemedi.");
         }
@@ -99,7 +99,7 @@ public class TeachingStudioBusinessService : ITeachingStudioBusinessService
         if (!aiResult.IsSuccess || aiResult.Data is null)
         {
             return BusinessResult<GeneratedMethodsOutcome>.Failure(
-                502,
+                aiResult.ErrorCode == "HTTP_503" ? 503 : 502,
                 aiResult.ErrorCode ?? "AI_PROVIDER_ERROR",
                 aiResult.ErrorMessage ?? "Öğretim yöntemi önerisi üretilemedi.");
         }
@@ -129,7 +129,7 @@ public class TeachingStudioBusinessService : ITeachingStudioBusinessService
         if (!aiResult.IsSuccess || aiResult.Data is null)
         {
             return BusinessResult<GeneratedItemOutcome<Activity>>.Failure(
-                502,
+                aiResult.ErrorCode == "HTTP_503" ? 503 : 502,
                 aiResult.ErrorCode ?? "AI_PROVIDER_ERROR",
                 aiResult.ErrorMessage ?? "Etkinlik taslağı üretilemedi.");
         }
@@ -187,7 +187,7 @@ public class TeachingStudioBusinessService : ITeachingStudioBusinessService
         if (!aiResult.IsSuccess || aiResult.Data is null)
         {
             return BusinessResult<GeneratedItemOutcome<LearningMaterial>>.Failure(
-                502,
+                aiResult.ErrorCode == "HTTP_503" ? 503 : 502,
                 aiResult.ErrorCode ?? "AI_PROVIDER_ERROR",
                 aiResult.ErrorMessage ?? "Öğrenme materyali taslağı üretilemedi.");
         }

@@ -19,6 +19,7 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
     private const string DefaultGeminiOpenAiBaseUrl = "https://generativelanguage.googleapis.com/v1beta/openai/";
     private const string GeminiNativeModelsBaseUrl = "https://generativelanguage.googleapis.com/v1beta/models/";
     private const string VertexExpressModelsBaseUrl = "https://aiplatform.googleapis.com/v1/publishers/google/models/";
+    private static readonly TimeSpan ShortRetryDelay = TimeSpan.FromSeconds(2);
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
@@ -167,19 +168,129 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
         LlmRequest request,
         CancellationToken cancellationToken = default)
     {
-        var modelName = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-3.8-flash" : _options.Model.Trim();
+        var candidateModels = BuildCandidateModels();
         var apiKey = _options.ApiKey.Trim();
         var configuredBaseUrl = string.IsNullOrWhiteSpace(_options.BaseUrl)
             ? DefaultGeminiOpenAiBaseUrl
             : _options.BaseUrl.Trim();
 
+        var totalBudgetSeconds = _options.TimeoutSeconds > 0 ? _options.TimeoutSeconds : 120;
+        using var overallCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        overallCts.CancelAfter(TimeSpan.FromSeconds(totalBudgetSeconds));
+
+        var overallStopwatch = Stopwatch.StartNew();
+        var modelAttempts = new List<string>();
+        LlmRawResponse? lastResponse = null;
+
+        for (var i = 0; i < candidateModels.Count; i++)
+        {
+            var modelName = candidateModels[i];
+            var isPrimary = i == 0;
+
+            if (!isPrimary)
+            {
+                _logger.LogWarning(
+                    "AI model fallback geçişi: Özellik={Feature}, ÖncekiModel={PreviousModel}, YeniModel={NextModel}",
+                    request.FeatureType,
+                    candidateModels[i - 1],
+                    modelName);
+            }
+
+            var attemptResult = await ExecuteSingleModelAsync(
+                configuredBaseUrl,
+                apiKey,
+                modelName,
+                request,
+                attemptNumber: 1,
+                overallCts.Token);
+
+            lastResponse = attemptResult;
+
+            if (attemptResult.IsSuccess)
+            {
+                return attemptResult;
+            }
+
+            var trace = $"{modelName}: {attemptResult.ErrorCode} ({attemptResult.LatencyMs}ms)";
+
+            if (ShouldShortRetry(attemptResult.ErrorCode) && !overallCts.IsCancellationRequested)
+            {
+                _logger.LogWarning(
+                    "AI kısa yeniden deneme: Özellik={Feature}, Model={Model}, Durum={ErrorCode}, Süre={LatencyMs}ms. {DelaySeconds} sn bekleniyor.",
+                    request.FeatureType,
+                    modelName,
+                    attemptResult.ErrorCode,
+                    attemptResult.LatencyMs,
+                    ShortRetryDelay.TotalSeconds);
+
+                try
+                {
+                    await Task.Delay(ShortRetryDelay, overallCts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    modelAttempts.Add(trace);
+                    break;
+                }
+
+                var retryResult = await ExecuteSingleModelAsync(
+                    configuredBaseUrl,
+                    apiKey,
+                    modelName,
+                    request,
+                    attemptNumber: 2,
+                    overallCts.Token);
+
+                lastResponse = retryResult;
+
+                if (retryResult.IsSuccess)
+                {
+                    return retryResult;
+                }
+
+                trace = $"{trace} -> retry {retryResult.ErrorCode} ({retryResult.LatencyMs}ms)";
+            }
+
+            modelAttempts.Add(trace);
+
+            if (!ShouldFallbackToNextModel(lastResponse.ErrorCode) || overallCts.IsCancellationRequested)
+            {
+                break;
+            }
+        }
+
+        overallStopwatch.Stop();
+        var summaryTrace = $"Denenen modeller: [{string.Join(" | ", modelAttempts)}]";
+        var finalDetail = string.IsNullOrWhiteSpace(lastResponse?.ErrorDetail)
+            ? summaryTrace
+            : $"{summaryTrace}. Son hata: {lastResponse.ErrorDetail}";
+
+        return new LlmRawResponse(
+            false,
+            string.Empty,
+            lastResponse?.ModelName ?? candidateModels[0],
+            0,
+            0,
+            (int)overallStopwatch.ElapsedMilliseconds,
+            lastResponse?.ErrorCode ?? "AI_PROVIDER_ERROR",
+            SanitizeErrorDetail(finalDetail, apiKey, 500));
+    }
+
+    private async Task<LlmRawResponse> ExecuteSingleModelAsync(
+        string configuredBaseUrl,
+        string apiKey,
+        string modelName,
+        LlmRequest request,
+        int attemptNumber,
+        CancellationToken cancellationToken)
+    {
         var isGoogleAuthKey = apiKey.StartsWith("AQ.", StringComparison.Ordinal);
         var isGoogleEndpoint = configuredBaseUrl.Contains("googleapis.com", StringComparison.OrdinalIgnoreCase);
 
         if (isGoogleAuthKey || IsNativeGeminiUrl(configuredBaseUrl))
         {
             var primaryNativeUrl = BuildNativeGeminiUrl(configuredBaseUrl, modelName);
-            var primaryResult = await SendGeminiNativeAsync(primaryNativeUrl, apiKey, modelName, request, cancellationToken);
+            var primaryResult = await SendGeminiNativeAsync(primaryNativeUrl, apiKey, modelName, request, attemptNumber, cancellationToken);
             if (primaryResult.IsSuccess || !ShouldTryAlternateGeminiHost(primaryResult.ErrorCode))
             {
                 return primaryResult;
@@ -189,32 +300,30 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
                 ? $"{GeminiNativeModelsBaseUrl}{Uri.EscapeDataString(NormalizeModelId(modelName))}:generateContent"
                 : $"{VertexExpressModelsBaseUrl}{Uri.EscapeDataString(NormalizeModelId(modelName))}:generateContent";
 
-            _logger.LogInformation("Birincil Gemini uç noktası ({ErrorCode}) başarısız oldu; alternatif generateContent uç noktası deneniyor.", primaryResult.ErrorCode);
-            var alternateResult = await SendGeminiNativeAsync(alternateUrl, apiKey, modelName, request, cancellationToken);
-            if (alternateResult.IsSuccess)
-            {
-                return alternateResult;
-            }
+            _logger.LogInformation(
+                "Gemini alternatif host deneniyor: Model={Model}, ÖncekiDurum={ErrorCode}, Hedef={Url}",
+                modelName,
+                primaryResult.ErrorCode,
+                alternateUrl);
 
-            var combinedDetail = $"{primaryResult.ErrorDetail} | Alternatif: {alternateResult.ErrorDetail}";
-            return primaryResult with { ErrorDetail = SanitizeErrorDetail(combinedDetail, apiKey) };
+            var alternateResult = await SendGeminiNativeAsync(alternateUrl, apiKey, modelName, request, attemptNumber, cancellationToken);
+            return alternateResult.IsSuccess ? alternateResult : primaryResult;
         }
 
         var openAiUrl = BuildOpenAiCompletionsUrl(configuredBaseUrl);
-        var openAiResult = await SendOpenAiCompatibleAsync(openAiUrl, apiKey, modelName, request, cancellationToken);
+        var openAiResult = await SendOpenAiCompatibleAsync(openAiUrl, apiKey, modelName, request, attemptNumber, cancellationToken);
 
         if (!openAiResult.IsSuccess && isGoogleEndpoint && ShouldTryAlternateGeminiHost(openAiResult.ErrorCode))
         {
             var nativeUrl = $"{GeminiNativeModelsBaseUrl}{Uri.EscapeDataString(NormalizeModelId(modelName))}:generateContent";
-            _logger.LogInformation("OpenAI-uyumlu Gemini uç noktası ({ErrorCode}) başarısız oldu; yerel generateContent uç noktası deneniyor.", openAiResult.ErrorCode);
-            var nativeResult = await SendGeminiNativeAsync(nativeUrl, apiKey, modelName, request, cancellationToken);
-            if (nativeResult.IsSuccess)
-            {
-                return nativeResult;
-            }
+            _logger.LogInformation(
+                "OpenAI-uyumlu Gemini uç noktası başarısız ({ErrorCode}); yerel generateContent deneniyor: Model={Model}, Hedef={Url}",
+                openAiResult.ErrorCode,
+                modelName,
+                nativeUrl);
 
-            var combinedDetail = $"{openAiResult.ErrorDetail} | Native: {nativeResult.ErrorDetail}";
-            return openAiResult with { ErrorDetail = SanitizeErrorDetail(combinedDetail, apiKey) };
+            var nativeResult = await SendGeminiNativeAsync(nativeUrl, apiKey, modelName, request, attemptNumber, cancellationToken);
+            return nativeResult.IsSuccess ? nativeResult : openAiResult;
         }
 
         return openAiResult;
@@ -225,15 +334,26 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
         string apiKey,
         string modelName,
         LlmRequest request,
+        int attemptNumber,
         CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
-        using var timeoutCts = CreateTimeoutTokenSource(cancellationToken);
+        var perAttemptSeconds = _options.PerAttemptTimeoutSeconds > 0 ? _options.PerAttemptTimeoutSeconds : 25;
+        var maxOutputTokens = _options.MaxOutputTokens > 0 ? _options.MaxOutputTokens : 4096;
+        using var timeoutCts = CreateTimeoutTokenSource(cancellationToken, perAttemptSeconds);
+
+        _logger.LogInformation(
+            "AI isteği gönderiliyor (OpenAI-compatible). Özellik={Feature}, Model={Model}, Deneme={Attempt}, Url={Url}",
+            request.FeatureType,
+            modelName,
+            attemptNumber,
+            requestUrl);
 
         var payload = new
         {
             model = modelName,
             temperature = 0.4,
+            max_tokens = maxOutputTokens,
             response_format = new { type = "json_object" },
             messages = new object[]
             {
@@ -253,12 +373,20 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
             using var response = await _httpClient.SendAsync(httpRequest, timeoutCts.Token);
             var body = await response.Content.ReadAsStringAsync(timeoutCts.Token);
             stopwatch.Stop();
+            var statusCode = (int)response.StatusCode;
 
             if (!response.IsSuccessStatusCode)
             {
-                var statusCode = (int)response.StatusCode;
                 var detail = ExtractUpstreamError(body, statusCode, apiKey);
-                _logger.LogWarning("AI sağlayıcı (OpenAI-compatible) hata döndü. Url: {Url}, Status: {StatusCode}, Detay: {Detail}", requestUrl, statusCode, detail);
+                _logger.LogWarning(
+                    "AI isteği başarısız (OpenAI-compatible). Model={Model}, Deneme={Attempt}, Url={Url}, HTTP={StatusCode}, Süre={LatencyMs}ms, Hata={Detail}",
+                    modelName,
+                    attemptNumber,
+                    requestUrl,
+                    statusCode,
+                    stopwatch.ElapsedMilliseconds,
+                    detail);
+
                 return new LlmRawResponse(false, string.Empty, modelName, 0, 0, (int)stopwatch.ElapsedMilliseconds, $"HTTP_{statusCode}", detail);
             }
 
@@ -274,20 +402,41 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
                 if (usage.TryGetProperty("completion_tokens", out var c)) outputTokens = c.GetInt32();
             }
 
+            _logger.LogInformation(
+                "AI yanıtı başarılı (OpenAI-compatible). Model={Model}, Deneme={Attempt}, Url={Url}, HTTP={StatusCode}, Süre={LatencyMs}ms, Token={In}/{Out}",
+                modelName,
+                attemptNumber,
+                requestUrl,
+                statusCode,
+                stopwatch.ElapsedMilliseconds,
+                inputTokens,
+                outputTokens);
+
             return new LlmRawResponse(true, content, modelName, inputTokens, outputTokens, (int)stopwatch.ElapsedMilliseconds);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             stopwatch.Stop();
-            var detail = $"İstek {_options.TimeoutSeconds} sn zaman aşımına uğradı ({requestUrl}).";
-            _logger.LogWarning("AI sağlayıcı zaman aşımı: {Detail}", detail);
+            var detail = $"Model {modelName} {perAttemptSeconds} sn zaman aşımına uğradı ({requestUrl}).";
+            _logger.LogWarning(
+                "AI isteği zaman aşımı (OpenAI-compatible). Model={Model}, Deneme={Attempt}, Url={Url}, Süre={LatencyMs}ms",
+                modelName,
+                attemptNumber,
+                requestUrl,
+                stopwatch.ElapsedMilliseconds);
             return new LlmRawResponse(false, string.Empty, modelName, 0, 0, (int)stopwatch.ElapsedMilliseconds, "AI_TIMEOUT", detail);
         }
         catch (Exception ex)
         {
             stopwatch.Stop();
             var detail = SanitizeErrorDetail(ex.Message, apiKey);
-            _logger.LogError(ex, "AI sağlayıcı isteği sırasında hata oluştu. Url: {Url}", requestUrl);
+            _logger.LogError(
+                ex,
+                "AI isteği istisna verdi (OpenAI-compatible). Model={Model}, Deneme={Attempt}, Url={Url}, Süre={LatencyMs}ms",
+                modelName,
+                attemptNumber,
+                requestUrl,
+                stopwatch.ElapsedMilliseconds);
             return new LlmRawResponse(false, string.Empty, modelName, 0, 0, (int)stopwatch.ElapsedMilliseconds, "AI_PROVIDER_ERROR", detail);
         }
     }
@@ -297,10 +446,33 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
         string apiKey,
         string modelName,
         LlmRequest request,
+        int attemptNumber,
         CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
-        using var timeoutCts = CreateTimeoutTokenSource(cancellationToken);
+        var perAttemptSeconds = _options.PerAttemptTimeoutSeconds > 0 ? _options.PerAttemptTimeoutSeconds : 25;
+        var maxOutputTokens = _options.MaxOutputTokens > 0 ? _options.MaxOutputTokens : 4096;
+        using var timeoutCts = CreateTimeoutTokenSource(cancellationToken, perAttemptSeconds);
+
+        _logger.LogInformation(
+            "AI isteği gönderiliyor (Gemini generateContent). Özellik={Feature}, Model={Model}, Deneme={Attempt}, Url={Url}",
+            request.FeatureType,
+            modelName,
+            attemptNumber,
+            requestUrl);
+
+        var generationConfig = new Dictionary<string, object>
+        {
+            ["temperature"] = 0.4,
+            ["responseMimeType"] = "application/json",
+            ["maxOutputTokens"] = maxOutputTokens
+        };
+
+        var normalizedId = NormalizeModelId(modelName);
+        if (normalizedId.StartsWith("gemini-2.5", StringComparison.OrdinalIgnoreCase))
+        {
+            generationConfig["thinkingConfig"] = new { thinkingBudget = 0 };
+        }
 
         var payload = new
         {
@@ -316,11 +488,7 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
                     parts = new object[] { new { text = request.UserPrompt } }
                 }
             },
-            generationConfig = new
-            {
-                temperature = 0.4,
-                responseMimeType = "application/json"
-            }
+            generationConfig
         };
 
         using var httpRequest = new HttpRequestMessage(HttpMethod.Post, requestUrl)
@@ -334,12 +502,20 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
             using var response = await _httpClient.SendAsync(httpRequest, timeoutCts.Token);
             var body = await response.Content.ReadAsStringAsync(timeoutCts.Token);
             stopwatch.Stop();
+            var statusCode = (int)response.StatusCode;
 
             if (!response.IsSuccessStatusCode)
             {
-                var statusCode = (int)response.StatusCode;
                 var detail = ExtractUpstreamError(body, statusCode, apiKey);
-                _logger.LogWarning("AI sağlayıcı (Gemini generateContent) hata döndü. Url: {Url}, Status: {StatusCode}, Detay: {Detail}", requestUrl, statusCode, detail);
+                _logger.LogWarning(
+                    "AI isteği başarısız (Gemini generateContent). Model={Model}, Deneme={Attempt}, Url={Url}, HTTP={StatusCode}, Süre={LatencyMs}ms, Hata={Detail}",
+                    modelName,
+                    attemptNumber,
+                    requestUrl,
+                    statusCode,
+                    stopwatch.ElapsedMilliseconds,
+                    detail);
+
                 return new LlmRawResponse(false, string.Empty, modelName, 0, 0, (int)stopwatch.ElapsedMilliseconds, $"HTTP_{statusCode}", detail);
             }
 
@@ -354,27 +530,78 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
                 if (usage.TryGetProperty("candidatesTokenCount", out var c)) outputTokens = c.GetInt32();
             }
 
+            _logger.LogInformation(
+                "AI yanıtı başarılı (Gemini generateContent). Model={Model}, Deneme={Attempt}, Url={Url}, HTTP={StatusCode}, Süre={LatencyMs}ms, Token={In}/{Out}",
+                modelName,
+                attemptNumber,
+                requestUrl,
+                statusCode,
+                stopwatch.ElapsedMilliseconds,
+                inputTokens,
+                outputTokens);
+
             return new LlmRawResponse(true, content, modelName, inputTokens, outputTokens, (int)stopwatch.ElapsedMilliseconds);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             stopwatch.Stop();
-            var detail = $"İstek {_options.TimeoutSeconds} sn zaman aşımına uğradı ({requestUrl}).";
-            _logger.LogWarning("Gemini generateContent zaman aşımı: {Detail}", detail);
+            var detail = $"Model {modelName} {perAttemptSeconds} sn zaman aşımına uğradı ({requestUrl}).";
+            _logger.LogWarning(
+                "AI isteği zaman aşımı (Gemini generateContent). Model={Model}, Deneme={Attempt}, Url={Url}, Süre={LatencyMs}ms",
+                modelName,
+                attemptNumber,
+                requestUrl,
+                stopwatch.ElapsedMilliseconds);
             return new LlmRawResponse(false, string.Empty, modelName, 0, 0, (int)stopwatch.ElapsedMilliseconds, "AI_TIMEOUT", detail);
         }
         catch (Exception ex)
         {
             stopwatch.Stop();
             var detail = SanitizeErrorDetail(ex.Message, apiKey);
-            _logger.LogError(ex, "Gemini generateContent isteği sırasında hata oluştu. Url: {Url}", requestUrl);
+            _logger.LogError(
+                ex,
+                "AI isteği istisna verdi (Gemini generateContent). Model={Model}, Deneme={Attempt}, Url={Url}, Süre={LatencyMs}ms",
+                modelName,
+                attemptNumber,
+                requestUrl,
+                stopwatch.ElapsedMilliseconds);
             return new LlmRawResponse(false, string.Empty, modelName, 0, 0, (int)stopwatch.ElapsedMilliseconds, "AI_PROVIDER_ERROR", detail);
         }
     }
 
-    private CancellationTokenSource CreateTimeoutTokenSource(CancellationToken cancellationToken)
+    private List<string> BuildCandidateModels()
     {
-        var timeoutSeconds = _options.TimeoutSeconds > 0 ? _options.TimeoutSeconds : 120;
+        var primary = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-3.8-flash" : _options.Model.Trim();
+        var list = new List<string> { primary };
+
+        if (_options.FallbackModels is not null)
+        {
+            foreach (var fallback in _options.FallbackModels)
+            {
+                if (string.IsNullOrWhiteSpace(fallback)) continue;
+                var clean = fallback.Trim();
+                if (!list.Contains(clean, StringComparer.OrdinalIgnoreCase))
+                {
+                    list.Add(clean);
+                }
+            }
+        }
+
+        return list;
+    }
+
+    private static bool ShouldShortRetry(string? errorCode)
+    {
+        return errorCode is "HTTP_503" or "HTTP_429" or "AI_TIMEOUT";
+    }
+
+    private static bool ShouldFallbackToNextModel(string? errorCode)
+    {
+        return errorCode is "HTTP_503" or "HTTP_429" or "HTTP_404" or "HTTP_400" or "AI_TIMEOUT" or "AI_PROVIDER_ERROR";
+    }
+
+    private static CancellationTokenSource CreateTimeoutTokenSource(CancellationToken cancellationToken, int timeoutSeconds)
+    {
         var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
         return cts;
@@ -524,14 +751,14 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
         return SanitizeErrorDetail($"HTTP {statusCode}: {body}", apiKey);
     }
 
-    private static string SanitizeErrorDetail(string raw, string apiKey)
+    private static string SanitizeErrorDetail(string raw, string apiKey, int maxLength = 280)
     {
         var clean = raw.Replace('\r', ' ').Replace('\n', ' ').Trim();
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
             clean = clean.Replace(apiKey, "[REDACTED]", StringComparison.Ordinal);
         }
-        return clean.Length > 280 ? clean[..280] : clean;
+        return clean.Length > maxLength ? clean[..maxLength] : clean;
     }
 
     private async Task<AiExecutionResult<T>> ExecuteFeatureAsync<T>(
@@ -634,7 +861,11 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
             }
 
             lastValidationError = validation.ErrorReason;
-            _logger.LogWarning("AI yanıtı şema doğrulamasından geçemedi (deneme {Attempt}): {Reason}", attempt + 1, lastValidationError);
+            _logger.LogWarning(
+                "AI yanıtı şema doğrulamasından geçemedi (Model={Model}, Deneme={Attempt}): {Reason}",
+                lastRaw.ModelName,
+                attempt + 1,
+                lastValidationError);
             currentPrompt = $"{userPrompt}\n\nÖnceki çıktı şemaya uymadı ({lastValidationError}). Yalnızca istenen geçerli JSON nesnesini döndür.";
         }
 

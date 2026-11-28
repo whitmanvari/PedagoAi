@@ -23,7 +23,10 @@ import StudentClassroomDetailPage from '../pages/student/StudentClassroomDetailP
 import StudentQuizTakePage from '../pages/student/StudentQuizTakePage';
 import StudentExitTicketPage from '../pages/student/StudentExitTicketPage';
 import StudentProgressPage from '../pages/student/StudentProgressPage';
+import StudentSocraticAssistantPage from '../pages/student/StudentSocraticAssistantPage';
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
+import AdminUsersPage from '../pages/admin/AdminUsersPage';
+import AdminAiUsagePage from '../pages/admin/AdminAiUsagePage';
 import ForbiddenPage from '../pages/shared/ForbiddenPage';
 import NotFoundPage from '../pages/shared/NotFoundPage';
 
@@ -83,12 +86,19 @@ export const router = createBrowserRouter([
               { path: '/student/quizzes/:quizId', element: <StudentQuizTakePage /> },
               { path: '/student/exit-tickets/:exitTicketId', element: <StudentExitTicketPage /> },
               { path: '/student/progress', element: <StudentProgressPage /> },
+              { path: '/student/socratic', element: <StudentSocraticAssistantPage /> },
+              {
+                path: '/student/classrooms/:classroomId/socratic',
+                element: <StudentSocraticAssistantPage />,
+              },
             ],
           },
           {
             element: <RoleRoute allowedRoles={['Admin']} />,
             children: [
               { path: '/admin/dashboard', element: <AdminDashboardPage /> },
+              { path: '/admin/users', element: <AdminUsersPage /> },
+              { path: '/admin/ai-usage', element: <AdminAiUsagePage /> },
             ],
           },
         ],

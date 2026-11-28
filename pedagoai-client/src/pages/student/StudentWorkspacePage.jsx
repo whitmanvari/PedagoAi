@@ -39,9 +39,11 @@ export default function StudentWorkspacePage() {
         />
         <ModuleCard
           icon={MessageSquare}
-          badge="Yakında"
+          badge="Aktif"
           title="Sokratik AI Öğrenme Asistanı"
-          description="Öğretmeninin izin verdiği etkinliklerde doğrudan cevap yerine seni düşünmeye yönlendiren ipuçları alabilirsin."
+          description="Öğretmeninin izin verdiği sınıflarda doğrudan cevap yerine seni düşünmeye yönlendiren ipuçları alabilirsin."
+          to="/student/socratic"
+          actionLabel="Asistanı Aç"
         />
         <ModuleCard
           icon={BarChart3}

@@ -161,6 +161,19 @@ export default function StudentClassroomDetailPage() {
             {classroom.studentCount} öğrenci
           </span>
         </div>
+
+        {classroom.isSocraticAssistantEnabled && (
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <Link
+              to={`/student/classrooms/${classroomId}/socratic`}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+            >
+              <Sparkles className="h-4 w-4" />
+              Sokratik AI Öğrenme Asistanını Aç
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        )}
       </div>
 
       {contentLoading ? (

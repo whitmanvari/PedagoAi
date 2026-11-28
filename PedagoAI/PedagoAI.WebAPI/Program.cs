@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
@@ -119,33 +121,55 @@ builder.Services.AddRateLimiter(options =>
             cancellationToken);
     };
 
-    options.AddFixedWindowLimiter("AuthPolicy", limiter =>
-    {
-        limiter.PermitLimit = 10;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueLimit = 0;
-    });
+    static string ResolveClientIp(HttpContext httpContext) =>
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    options.AddFixedWindowLimiter("GeneralApiPolicy", limiter =>
+    static string ResolveUserOrIpPartition(HttpContext httpContext)
     {
-        limiter.PermitLimit = 120;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueLimit = 0;
-    });
+        var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? httpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        return !string.IsNullOrWhiteSpace(userId) ? $"user:{userId}" : $"ip:{ResolveClientIp(httpContext)}";
+    }
 
-    options.AddFixedWindowLimiter("AiTeacherStudioPolicy", limiter =>
-    {
-        limiter.PermitLimit = 20;
-        limiter.Window = TimeSpan.FromHours(1);
-        limiter.QueueLimit = 0;
-    });
+    options.AddPolicy("AuthPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"auth:{ResolveClientIp(httpContext)}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
 
-    options.AddFixedWindowLimiter("AiSocraticStudentPolicy", limiter =>
-    {
-        limiter.PermitLimit = 30;
-        limiter.Window = TimeSpan.FromHours(1);
-        limiter.QueueLimit = 0;
-    });
+    options.AddPolicy("GeneralApiPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"api:{ResolveUserOrIpPartition(httpContext)}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 120,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("AiTeacherStudioPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"ai-teacher:{ResolveUserOrIpPartition(httpContext)}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("AiSocraticStudentPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"ai-socratic:{ResolveUserOrIpPartition(httpContext)}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0
+            }));
 });
 
 builder.Services.AddControllers();
@@ -218,6 +242,12 @@ if (!EF.IsDesignTime)
         {
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
             await DatabaseSeeder.SeedRolesAsync(roleManager);
+
+            if (app.Environment.IsDevelopment())
+            {
+                var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+                await DatabaseSeeder.SeedSyntheticDemoDataAsync(dbContext, userManager);
+            }
         }
     }
     catch (Exception ex)

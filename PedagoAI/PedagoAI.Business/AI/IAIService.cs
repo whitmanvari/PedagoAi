@@ -36,4 +36,9 @@ public interface IAIService
         Guid userId,
         PedagogicalRecommendationPromptInput input,
         CancellationToken cancellationToken = default);
+
+    Task<AiExecutionResult<SocraticReplyAiPayload>> GenerateSocraticReplyAsync(
+        Guid userId,
+        SocraticPromptInput input,
+        CancellationToken cancellationToken = default);
 }

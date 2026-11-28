@@ -7,6 +7,7 @@ using PedagoAI.Entities.Classrooms;
 using PedagoAI.Entities.Common;
 using PedagoAI.Entities.Governance;
 using PedagoAI.Entities.Identity;
+using PedagoAI.Entities.Socratic;
 using PedagoAI.Entities.TeachingStudio;
 
 namespace PedagoAI.DataAccess.Context;
@@ -33,6 +34,8 @@ public class PedagoDbContext : IdentityDbContext<ApplicationUser, IdentityRole<G
     public DbSet<ExitTicket> ExitTickets => Set<ExitTicket>();
     public DbSet<ExitTicketResponse> ExitTicketResponses => Set<ExitTicketResponse>();
     public DbSet<PedagogicalRecommendation> PedagogicalRecommendations => Set<PedagogicalRecommendation>();
+    public DbSet<SocraticSession> SocraticSessions => Set<SocraticSession>();
+    public DbSet<SocraticMessage> SocraticMessages => Set<SocraticMessage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

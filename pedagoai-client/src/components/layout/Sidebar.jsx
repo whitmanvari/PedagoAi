@@ -30,13 +30,13 @@ const NAV_BY_ROLE = {
   Student: [
     { label: 'Çalışma Alanım', to: '/student/workspace', icon: BookOpen },
     { label: 'Sınıflarım', to: '/student/classrooms', icon: Users },
+    { label: 'Sokratik Asistan', to: '/student/socratic', icon: Sparkles },
     { label: 'Gelişim Takibim', to: '/student/progress', icon: BarChart3 },
-    { label: 'Sokratik Asistan', to: null, icon: Sparkles, badge: 'Yakında' },
   ],
   Admin: [
     { label: 'Yönetici Paneli', to: '/admin/dashboard', icon: ShieldCheck },
-    { label: 'Kullanıcı Yönetimi', to: null, icon: Users, badge: 'Yakında' },
-    { label: 'AI Kullanım & Denetim', to: null, icon: BarChart3, badge: 'Yakında' },
+    { label: 'Kullanıcı Yönetimi', to: '/admin/users', icon: Users },
+    { label: 'AI Kullanım & Denetim', to: '/admin/ai-usage', icon: BarChart3 },
   ],
 };
 

@@ -20,6 +20,9 @@ public partial class PiiSanitizerService : IPiiSanitizerService
     [GeneratedRegex(@"\b[1-9]\d{10}\b", RegexOptions.Compiled)]
     private static partial Regex NationalIdRegex();
 
+    [GeneratedRegex(@"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b", RegexOptions.Compiled)]
+    private static partial Regex GuidRegex();
+
     public string SanitizeText(string input, IEnumerable<string>? knownIdentifiers = null)
     {
         if (string.IsNullOrWhiteSpace(input))
@@ -30,6 +33,7 @@ public partial class PiiSanitizerService : IPiiSanitizerService
         var sanitized = EmailRegex().Replace(input, RedactedPlaceholder);
         sanitized = PhoneRegex().Replace(sanitized, RedactedPlaceholder);
         sanitized = NationalIdRegex().Replace(sanitized, RedactedPlaceholder);
+        sanitized = GuidRegex().Replace(sanitized, RedactedPlaceholder);
 
         if (knownIdentifiers is not null)
         {

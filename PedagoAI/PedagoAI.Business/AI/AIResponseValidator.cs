@@ -218,6 +218,23 @@ public class AIResponseValidator
         return new AiValidationResult<PedagogicalRecommendationAiPayload>(true, payload);
     }
 
+    public AiValidationResult<SocraticReplyAiPayload> ValidateSocraticReply(string rawJson)
+    {
+        if (!TryDeserialize<SocraticReplyAiPayload>(rawJson, out var payload, out var parseError) || payload is null)
+        {
+            return new AiValidationResult<SocraticReplyAiPayload>(false, null, parseError);
+        }
+
+        if (string.IsNullOrWhiteSpace(payload.GuidanceMessage))
+            return new AiValidationResult<SocraticReplyAiPayload>(false, null, "Sokratik rehberlik mesajı boş olamaz.");
+
+        if (string.IsNullOrWhiteSpace(payload.GuidingQuestion))
+            payload.GuidingQuestion = "Bu adımda elindeki temel kavramı kendi cümlelerinle nasıl özetlersin?";
+
+        payload.HintLevel = Math.Clamp(payload.HintLevel, 1, 3);
+        return new AiValidationResult<SocraticReplyAiPayload>(true, payload);
+    }
+
     private static string ResolveMatchingOption(string? correctAnswer, List<string> options)
     {
         if (string.IsNullOrWhiteSpace(correctAnswer))

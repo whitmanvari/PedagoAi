@@ -903,6 +903,89 @@ namespace PedagoAI.DataAccess.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("PedagoAI.Entities.Socratic.SocraticMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GuidingQuestion")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("HintLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MessageText")
+                        .IsRequired()
+                        .HasMaxLength(2500)
+                        .HasColumnType("nvarchar(2500)");
+
+                    b.Property<bool>("OffTopicDetected")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SenderRole")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("SocraticSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SocraticSessionId", "CreatedAt");
+
+                    b.ToTable("SocraticMessages", (string)null);
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Socratic.SocraticSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClassroomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastMessageAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TopicContext")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassroomId", "LastMessageAt");
+
+                    b.HasIndex("StudentId", "LastMessageAt");
+
+                    b.ToTable("SocraticSessions", (string)null);
+                });
+
             modelBuilder.Entity("PedagoAI.Entities.TeachingStudio.Activity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1435,6 +1518,36 @@ namespace PedagoAI.DataAccess.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("PedagoAI.Entities.Socratic.SocraticMessage", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Socratic.SocraticSession", "SocraticSession")
+                        .WithMany("Messages")
+                        .HasForeignKey("SocraticSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SocraticSession");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Socratic.SocraticSession", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Classrooms.Classroom", "Classroom")
+                        .WithMany()
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Classroom");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("PedagoAI.Entities.TeachingStudio.Activity", b =>
                 {
                     b.HasOne("PedagoAI.Entities.Classrooms.Classroom", "Classroom")
@@ -1536,6 +1649,11 @@ namespace PedagoAI.DataAccess.Migrations
             modelBuilder.Entity("PedagoAI.Entities.Classrooms.Classroom", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Socratic.SocraticSession", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("PedagoAI.Entities.TeachingStudio.LessonPlan", b =>

@@ -17,6 +17,8 @@ public static class DependencyInjection
         services.AddScoped<ITeachingStudioAppService, TeachingStudioAppService>();
         services.AddScoped<IAssessmentAppService, AssessmentAppService>();
         services.AddScoped<IAnalyticsAppService, AnalyticsAppService>();
+        services.AddScoped<ISocraticAppService, SocraticAppService>();
+        services.AddScoped<IAdminAppService, AdminAppService>();
 
         return services;
     }

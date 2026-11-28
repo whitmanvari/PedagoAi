@@ -264,6 +264,41 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
             cancellationToken);
     }
 
+    public Task<AiExecutionResult<SocraticReplyAiPayload>> GenerateSocraticReplyAsync(
+        Guid userId,
+        SocraticPromptInput input,
+        CancellationToken cancellationToken = default)
+    {
+        var identifiers = input.KnownIdentifiers;
+        var sanitizedHistory = input.RecentHistory
+            .TakeLast(8)
+            .Select(h => new SocraticHistoryTurnInput(
+                h.Role,
+                _piiSanitizer.SanitizeText(h.Text, identifiers)))
+            .ToList();
+
+        var sanitized = input with
+        {
+            Subject = _piiSanitizer.SanitizeText(input.Subject),
+            GradeLevel = _piiSanitizer.SanitizeText(input.GradeLevel),
+            TopicContext = _piiSanitizer.SanitizeText(input.TopicContext, identifiers),
+            StudentMessage = _piiSanitizer.SanitizeText(input.StudentMessage, identifiers),
+            RecentHistory = sanitizedHistory,
+            KnownIdentifiers = null
+        };
+
+        return ExecuteFeatureAsync(
+            userId,
+            AiFeatureType.SocraticAssistant,
+            SocraticAssistantPrompt.TemplateName,
+            SocraticAssistantPrompt.Version,
+            SocraticAssistantPrompt.BuildSystemPrompt(),
+            SocraticAssistantPrompt.BuildUserPrompt(sanitized),
+            raw => _validator.ValidateSocraticReply(raw),
+            () => BuildSocraticFallback(sanitized),
+            cancellationToken);
+    }
+
     public async Task<LlmRawResponse> GenerateStructuredAsync(
         LlmRequest request,
         CancellationToken cancellationToken = default)
@@ -1394,6 +1429,18 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
         {
             OverallAssessment = $"{input.GradeLevel} {input.Subject} sınıfında {input.TotalSubmissionsCount} quiz gönderimi (ortalama %{input.AverageQuizScorePercentage:0.#}) ve {input.ExitTicketResponseCount} Exit Ticket yanıtı analiz edilerek öncelikli öğretim adımları belirlenmiştir.",
             Recommendations = recommendations
+        };
+    }
+
+    private static SocraticReplyAiPayload BuildSocraticFallback(SocraticPromptInput input)
+    {
+        var hintLevel = Math.Clamp(1 + (input.RecentHistory.Count / 4), 1, 3);
+        return new SocraticReplyAiPayload
+        {
+            GuidanceMessage = $"'{input.TopicContext}' konusunu adım adım birlikte düşünelim. Doğrudan cevabı vermek yerine, elimizdeki veriler ile temel kavram arasındaki ilişkiyi netleştirerek ilerleyelim.",
+            GuidingQuestion = $"Bu soruda veya kavramda bildiğin ilk temel ilke nedir ve bunu sonuca bağlamak için hangi ara adımı kontrol edebilirsin?",
+            HintLevel = hintLevel,
+            OffTopicDetected = false
         };
     }
 }

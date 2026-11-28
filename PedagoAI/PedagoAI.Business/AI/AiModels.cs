@@ -203,3 +203,21 @@ public class PedagogicalRecommendationAiPayload
     public string OverallAssessment { get; set; } = string.Empty;
     public List<PedagogicalRecommendationItemPayload> Recommendations { get; set; } = new();
 }
+
+public record SocraticHistoryTurnInput(string Role, string Text);
+
+public record SocraticPromptInput(
+    string Subject,
+    string GradeLevel,
+    string TopicContext,
+    string StudentMessage,
+    IReadOnlyList<SocraticHistoryTurnInput> RecentHistory,
+    IReadOnlyList<string>? KnownIdentifiers = null);
+
+public class SocraticReplyAiPayload
+{
+    public string GuidanceMessage { get; set; } = string.Empty;
+    public string GuidingQuestion { get; set; } = string.Empty;
+    public int HintLevel { get; set; } = 1;
+    public bool OffTopicDetected { get; set; }
+}

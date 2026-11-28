@@ -16,7 +16,8 @@ public record LlmRawResponse(
     int InputTokens,
     int OutputTokens,
     int LatencyMs,
-    string? ErrorCode = null);
+    string? ErrorCode = null,
+    string? ErrorDetail = null);
 
 public interface ILlmClient
 {

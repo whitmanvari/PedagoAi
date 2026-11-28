@@ -82,6 +82,10 @@ builder.Services
 builder.Services.AddAuthorization();
 
 builder.Services.AddBusinessServices(builder.Configuration);
+builder.Services.PostConfigure<AiOptions>(options =>
+{
+    options.IncludeDetailedErrors = builder.Environment.IsDevelopment();
+});
 builder.Services.AddHttpClient<IAIService, OpenAiCompatibleService>();
 builder.Services.AddApplicationServices();
 

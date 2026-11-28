@@ -2,22 +2,22 @@ import apiClient from './apiClient';
 
 export const studioService = {
   async generateLessonPlan(payload) {
-    const response = await apiClient.post('/ai/lesson-plan', payload, { timeout: 60000 });
+    const response = await apiClient.post('/ai/lesson-plan', payload, { timeout: 120000 });
     return response.data;
   },
 
   async recommendTeachingMethods(payload) {
-    const response = await apiClient.post('/ai/teaching-methods', payload, { timeout: 60000 });
+    const response = await apiClient.post('/ai/teaching-methods', payload, { timeout: 120000 });
     return response.data;
   },
 
   async generateActivity(payload) {
-    const response = await apiClient.post('/ai/activity', payload, { timeout: 60000 });
+    const response = await apiClient.post('/ai/activity', payload, { timeout: 120000 });
     return response.data;
   },
 
   async generateMaterial(payload) {
-    const response = await apiClient.post('/ai/material', payload, { timeout: 60000 });
+    const response = await apiClient.post('/ai/material', payload, { timeout: 120000 });
     return response.data;
   },
 

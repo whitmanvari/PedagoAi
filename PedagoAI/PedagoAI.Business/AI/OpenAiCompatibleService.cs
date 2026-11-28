@@ -374,7 +374,7 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
 
     private CancellationTokenSource CreateTimeoutTokenSource(CancellationToken cancellationToken)
     {
-        var timeoutSeconds = _options.TimeoutSeconds > 0 ? _options.TimeoutSeconds : 35;
+        var timeoutSeconds = _options.TimeoutSeconds > 0 ? _options.TimeoutSeconds : 120;
         var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
         return cts;

@@ -86,7 +86,10 @@ builder.Services.PostConfigure<AiOptions>(options =>
 {
     options.IncludeDetailedErrors = builder.Environment.IsDevelopment();
 });
-builder.Services.AddHttpClient<IAIService, OpenAiCompatibleService>();
+builder.Services.AddHttpClient<IAIService, OpenAiCompatibleService>(client =>
+{
+    client.Timeout = Timeout.InfiniteTimeSpan;
+});
 builder.Services.AddApplicationServices();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()

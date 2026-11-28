@@ -167,7 +167,7 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
         LlmRequest request,
         CancellationToken cancellationToken = default)
     {
-        var modelName = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-2.5-flash" : _options.Model.Trim();
+        var modelName = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-3.8-flash" : _options.Model.Trim();
         var apiKey = _options.ApiKey.Trim();
         var configuredBaseUrl = string.IsNullOrWhiteSpace(_options.BaseUrl)
             ? DefaultGeminiOpenAiBaseUrl
@@ -545,7 +545,7 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
         Func<T> fallbackFactory,
         CancellationToken cancellationToken)
     {
-        var modelName = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-2.5-flash" : _options.Model;
+        var modelName = string.IsNullOrWhiteSpace(_options.Model) ? "gemini-3.8-flash" : _options.Model;
         var provider = string.IsNullOrWhiteSpace(_options.Provider) ? "GeminiOpenAICompatible" : _options.Provider;
 
         if (!HasConfiguredApiKey())

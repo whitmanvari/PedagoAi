@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer, { logout } from '../store/authSlice';
 import classroomReducer from '../store/classroomSlice';
+import studioReducer from '../store/studioSlice';
 import uiReducer, { addToast } from '../store/uiSlice';
 import { bindApiInterceptors } from '../services/apiClient';
 
@@ -8,6 +9,7 @@ export const store = configureStore({
   reducer: {
     auth: authReducer,
     classrooms: classroomReducer,
+    studio: studioReducer,
     ui: uiReducer,
   },
 });

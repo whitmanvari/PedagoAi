@@ -10,6 +10,7 @@ using Microsoft.OpenApi.Models;
 using PedagoAI.Application;
 using PedagoAI.Application.Common;
 using PedagoAI.Business;
+using PedagoAI.Business.AI;
 using PedagoAI.Business.Options;
 using PedagoAI.DataAccess.Context;
 using PedagoAI.DataAccess.Seed;
@@ -81,6 +82,7 @@ builder.Services
 builder.Services.AddAuthorization();
 
 builder.Services.AddBusinessServices(builder.Configuration);
+builder.Services.AddHttpClient<IAIService, OpenAiCompatibleService>();
 builder.Services.AddApplicationServices();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()

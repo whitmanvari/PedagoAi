@@ -9,6 +9,10 @@ import RegisterPage from '../pages/auth/RegisterPage';
 import TeacherDashboardPage from '../pages/teacher/TeacherDashboardPage';
 import ClassroomsPage from '../pages/teacher/ClassroomsPage';
 import ClassroomDetailPage from '../pages/teacher/ClassroomDetailPage';
+import LessonPlannerPage from '../pages/teacher/LessonPlannerPage';
+import TeachingMethodsPage from '../pages/teacher/TeachingMethodsPage';
+import ActivityGeneratorPage from '../pages/teacher/ActivityGeneratorPage';
+import LearningMaterialsPage from '../pages/teacher/LearningMaterialsPage';
 import StudentWorkspacePage from '../pages/student/StudentWorkspacePage';
 import StudentClassroomsPage from '../pages/student/StudentClassroomsPage';
 import StudentClassroomDetailPage from '../pages/student/StudentClassroomDetailPage';
@@ -48,6 +52,11 @@ export const router = createBrowserRouter([
               { path: '/teacher/dashboard', element: <TeacherDashboardPage /> },
               { path: '/teacher/classrooms', element: <ClassroomsPage /> },
               { path: '/teacher/classrooms/:classroomId', element: <ClassroomDetailPage /> },
+              { path: '/teacher/studio', element: <Navigate to="/teacher/studio/lesson-plans" replace /> },
+              { path: '/teacher/studio/lesson-plans', element: <LessonPlannerPage /> },
+              { path: '/teacher/studio/teaching-methods', element: <TeachingMethodsPage /> },
+              { path: '/teacher/studio/activities', element: <ActivityGeneratorPage /> },
+              { path: '/teacher/studio/materials', element: <LearningMaterialsPage /> },
             ],
           },
           {

@@ -31,9 +31,11 @@ export default function TeacherDashboardPage() {
         />
         <ModuleCard
           icon={Sparkles}
-          badge="Yakında"
+          badge="Aktif"
           title="AI Teaching Studio"
           description="5E, Direct, Inquiry, PBL ve Cooperative ders planlayıcı, öğretim yöntemi önerici, etkinlik ve materyal üretici + PDF."
+          to="/teacher/studio/lesson-plans"
+          actionLabel="Stüdyoyu Aç"
         />
         <ModuleCard
           icon={ClipboardCheck}

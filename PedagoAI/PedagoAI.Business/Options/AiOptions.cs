@@ -4,8 +4,9 @@ public class AiOptions
 {
     public const string SectionName = "Ai";
 
-    public string Provider { get; set; } = "OpenAI";
+    public string Provider { get; set; } = "GeminiOpenAICompatible";
+    public string BaseUrl { get; set; } = "https://generativelanguage.googleapis.com/v1beta/openai/";
     public string ApiKey { get; set; } = string.Empty;
-    public string Model { get; set; } = "gpt-4o-mini";
+    public string Model { get; set; } = "gemini-2.5-flash";
     public int TimeoutSeconds { get; set; } = 35;
 }

@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
         services.AddScoped<IAuthAppService, AuthAppService>();
         services.AddScoped<IClassroomAppService, ClassroomAppService>();
+        services.AddScoped<ITeachingStudioAppService, TeachingStudioAppService>();
 
         return services;
     }

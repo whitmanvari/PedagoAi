@@ -5,6 +5,7 @@ using PedagoAI.Entities.Classrooms;
 using PedagoAI.Entities.Common;
 using PedagoAI.Entities.Governance;
 using PedagoAI.Entities.Identity;
+using PedagoAI.Entities.TeachingStudio;
 
 namespace PedagoAI.DataAccess.Context;
 
@@ -15,8 +16,13 @@ public class PedagoDbContext : IdentityDbContext<ApplicationUser, IdentityRole<G
     }
 
     public DbSet<AiGenerationLog> AiGenerationLogs => Set<AiGenerationLog>();
+    public DbSet<AIRequestLog> AIRequestLogs => Set<AIRequestLog>();
     public DbSet<Classroom> Classrooms => Set<Classroom>();
     public DbSet<ClassroomMember> ClassroomMembers => Set<ClassroomMember>();
+    public DbSet<LessonPlan> LessonPlans => Set<LessonPlan>();
+    public DbSet<LearningOutcome> LearningOutcomes => Set<LearningOutcome>();
+    public DbSet<Activity> Activities => Set<Activity>();
+    public DbSet<LearningMaterial> LearningMaterials => Set<LearningMaterial>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

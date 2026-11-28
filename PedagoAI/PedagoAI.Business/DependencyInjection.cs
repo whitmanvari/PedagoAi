@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PedagoAI.Business.AI;
 using PedagoAI.Business.Options;
 using PedagoAI.Business.Privacy;
 using PedagoAI.Business.Services.Auth;
 using PedagoAI.Business.Services.Classrooms;
+using PedagoAI.Business.Services.TeachingStudio;
 using PedagoAI.DataAccess.Repositories;
 using PedagoAI.DataAccess.UnitOfWork;
 
@@ -29,6 +31,7 @@ public static class DependencyInjection
         {
             var section = configuration.GetSection(AiOptions.SectionName);
             options.Provider = section[nameof(AiOptions.Provider)] ?? options.Provider;
+            options.BaseUrl = section[nameof(AiOptions.BaseUrl)] ?? options.BaseUrl;
             options.ApiKey = section[nameof(AiOptions.ApiKey)] ?? string.Empty;
             options.Model = section[nameof(AiOptions.Model)] ?? options.Model;
             if (int.TryParse(section[nameof(AiOptions.TimeoutSeconds)], out var timeoutSeconds))
@@ -39,12 +42,16 @@ public static class DependencyInjection
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IClassroomRepository, ClassroomRepository>();
+        services.AddScoped<ITeachingStudioRepository, TeachingStudioRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddSingleton<IPiiSanitizerService, PiiSanitizerService>();
+        services.AddSingleton<AIResponseValidator>();
 
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IAuthBusinessService, AuthBusinessService>();
         services.AddScoped<IClassroomBusinessService, ClassroomBusinessService>();
-        services.AddSingleton<IPiiSanitizerService, PiiSanitizerService>();
+        services.AddScoped<ITeachingStudioBusinessService, TeachingStudioBusinessService>();
 
         return services;
     }

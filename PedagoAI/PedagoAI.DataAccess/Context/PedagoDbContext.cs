@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using PedagoAI.Entities.Assessment;
 using PedagoAI.Entities.Classrooms;
 using PedagoAI.Entities.Common;
 using PedagoAI.Entities.Governance;
@@ -23,6 +24,11 @@ public class PedagoDbContext : IdentityDbContext<ApplicationUser, IdentityRole<G
     public DbSet<LearningOutcome> LearningOutcomes => Set<LearningOutcome>();
     public DbSet<Activity> Activities => Set<Activity>();
     public DbSet<LearningMaterial> LearningMaterials => Set<LearningMaterial>();
+    public DbSet<Quiz> Quizzes => Set<Quiz>();
+    public DbSet<Question> Questions => Set<Question>();
+    public DbSet<QuizSubmission> QuizSubmissions => Set<QuizSubmission>();
+    public DbSet<StudentAnswer> StudentAnswers => Set<StudentAnswer>();
+    public DbSet<MisconceptionAnalysis> MisconceptionAnalyses => Set<MisconceptionAnalysis>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

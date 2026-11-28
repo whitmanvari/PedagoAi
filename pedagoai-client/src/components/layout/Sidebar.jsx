@@ -24,7 +24,7 @@ const NAV_BY_ROLE = {
     { label: 'Öğretim Yöntemleri', to: '/teacher/studio/teaching-methods', icon: Compass },
     { label: 'Etkinlik Üretici', to: '/teacher/studio/activities', icon: Puzzle },
     { label: 'Öğrenme Materyalleri', to: '/teacher/studio/materials', icon: FileText },
-    { label: 'Ölçme & Değerlendirme', to: null, icon: ClipboardCheck, badge: 'Yakında' },
+    { label: 'Ölçme & Değerlendirme', to: '/teacher/assessments', icon: ClipboardCheck },
     { label: 'Öğrenme Analitiği', to: null, icon: BarChart3, badge: 'Yakında' },
   ],
   Student: [

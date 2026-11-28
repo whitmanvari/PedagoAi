@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using PedagoAI.Application.Common;
+using PedagoAI.Application.DTOs.Assessment;
 using PedagoAI.Application.DTOs.TeachingStudio;
 using PedagoAI.Application.Services;
 using PedagoAI.Entities.Common;
@@ -17,10 +18,14 @@ namespace PedagoAI.WebAPI.Controllers;
 public class AiController : ControllerBase
 {
     private readonly ITeachingStudioAppService _studioAppService;
+    private readonly IAssessmentAppService _assessmentAppService;
 
-    public AiController(ITeachingStudioAppService studioAppService)
+    public AiController(
+        ITeachingStudioAppService studioAppService,
+        IAssessmentAppService assessmentAppService)
     {
         _studioAppService = studioAppService;
+        _assessmentAppService = assessmentAppService;
     }
 
     [HttpPost("lesson-plan")]
@@ -80,6 +85,36 @@ public class AiController : ControllerBase
             return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Geçersiz kimlik bilgisi."));
 
         var result = await _studioAppService.GenerateMaterialAsync(userId, request, cancellationToken);
+        return StatusCode(result.StatusCode, result.Response);
+    }
+
+    [HttpPost("quiz")]
+    [ProducesResponseType(typeof(ApiResponse<QuizDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> GenerateQuiz(
+        [FromBody] GenerateQuizRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Geçersiz kimlik bilgisi."));
+
+        var result = await _assessmentAppService.GenerateQuizAsync(userId, request, cancellationToken);
+        return StatusCode(result.StatusCode, result.Response);
+    }
+
+    [HttpPost("misconception-analysis")]
+    [ProducesResponseType(typeof(ApiResponse<MisconceptionAnalysisDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> AnalyzeMisconceptions(
+        [FromBody] MisconceptionAnalysisRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Geçersiz kimlik bilgisi."));
+
+        var result = await _assessmentAppService.AnalyzeMisconceptionsAsync(userId, request, cancellationToken);
         return StatusCode(result.StatusCode, result.Response);
     }
 

@@ -100,3 +100,65 @@ public record AiExecutionResult<T>(
     string ModelName,
     string? ErrorCode = null,
     string? ErrorMessage = null);
+
+public record QuizPromptInput(
+    string Subject,
+    string GradeLevel,
+    string Topic,
+    int QuestionCount,
+    DifficultyLevel Difficulty,
+    IReadOnlyList<QuestionType> QuestionTypes,
+    IReadOnlyList<BloomLevel> BloomLevels,
+    string? AdditionalInstructions);
+
+public class QuizQuestionAiPayload
+{
+    public string QuestionText { get; set; } = string.Empty;
+    public string QuestionType { get; set; } = "MultipleChoice";
+    public string Difficulty { get; set; } = "Medium";
+    public string BloomLevel { get; set; } = "Understand";
+    public List<string> Options { get; set; } = new();
+    public string CorrectAnswer { get; set; } = string.Empty;
+    public decimal Points { get; set; } = 10;
+    public string Explanation { get; set; } = string.Empty;
+}
+
+public class QuizAiPayload
+{
+    public string Title { get; set; } = string.Empty;
+    public string Instructions { get; set; } = string.Empty;
+    public List<QuizQuestionAiPayload> Questions { get; set; } = new();
+}
+
+public record MisconceptionAnswerItemInput(
+    int QuestionOrder,
+    string QuestionText,
+    string QuestionType,
+    string BloomLevel,
+    string CorrectAnswer,
+    string AnonymizedStudentAnswer,
+    bool? IsCorrect);
+
+public record MisconceptionPromptInput(
+    string Subject,
+    string GradeLevel,
+    string Topic,
+    IReadOnlyList<MisconceptionAnswerItemInput> Responses);
+
+public class MisconceptionItemPayload
+{
+    public string Concept { get; set; } = string.Empty;
+    public string MisconceptionTitle { get; set; } = string.Empty;
+    public string LikelyCause { get; set; } = string.Empty;
+    public string Severity { get; set; } = "Medium";
+    public string TeacherRecommendation { get; set; } = string.Empty;
+    public string StudentFeedback { get; set; } = string.Empty;
+}
+
+public class MisconceptionAnalysisAiPayload
+{
+    public string OverallSummary { get; set; } = string.Empty;
+    public List<MisconceptionItemPayload> Misconceptions { get; set; } = new();
+    public string StudentConstructiveFeedback { get; set; } = string.Empty;
+    public List<string> TeacherActionSteps { get; set; } = new();
+}

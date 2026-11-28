@@ -164,6 +164,67 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
             cancellationToken);
     }
 
+    public Task<AiExecutionResult<QuizAiPayload>> GenerateQuizAsync(
+        Guid userId,
+        QuizPromptInput input,
+        CancellationToken cancellationToken = default)
+    {
+        var sanitized = input with
+        {
+            Subject = _piiSanitizer.SanitizeText(input.Subject),
+            GradeLevel = _piiSanitizer.SanitizeText(input.GradeLevel),
+            Topic = _piiSanitizer.SanitizeText(input.Topic),
+            AdditionalInstructions = string.IsNullOrWhiteSpace(input.AdditionalInstructions)
+                ? null
+                : _piiSanitizer.SanitizeText(input.AdditionalInstructions)
+        };
+
+        return ExecuteFeatureAsync(
+            userId,
+            AiFeatureType.Quiz,
+            QuizPrompt.TemplateName,
+            QuizPrompt.Version,
+            QuizPrompt.BuildSystemPrompt(),
+            QuizPrompt.BuildUserPrompt(sanitized),
+            raw => _validator.ValidateQuiz(raw),
+            () => BuildQuizFallback(sanitized),
+            cancellationToken);
+    }
+
+    public Task<AiExecutionResult<MisconceptionAnalysisAiPayload>> AnalyzeMisconceptionsAsync(
+        Guid userId,
+        MisconceptionPromptInput input,
+        CancellationToken cancellationToken = default)
+    {
+        var sanitizedResponses = input.Responses
+            .Select(r => r with
+            {
+                QuestionText = _piiSanitizer.SanitizeText(r.QuestionText),
+                CorrectAnswer = _piiSanitizer.SanitizeText(r.CorrectAnswer),
+                AnonymizedStudentAnswer = _piiSanitizer.SanitizeText(r.AnonymizedStudentAnswer)
+            })
+            .ToList();
+
+        var sanitized = input with
+        {
+            Subject = _piiSanitizer.SanitizeText(input.Subject),
+            GradeLevel = _piiSanitizer.SanitizeText(input.GradeLevel),
+            Topic = _piiSanitizer.SanitizeText(input.Topic),
+            Responses = sanitizedResponses
+        };
+
+        return ExecuteFeatureAsync(
+            userId,
+            AiFeatureType.MisconceptionDetection,
+            MisconceptionAnalysisPrompt.TemplateName,
+            MisconceptionAnalysisPrompt.Version,
+            MisconceptionAnalysisPrompt.BuildSystemPrompt(),
+            MisconceptionAnalysisPrompt.BuildUserPrompt(sanitized),
+            raw => _validator.ValidateMisconceptionAnalysis(raw),
+            () => BuildMisconceptionFallback(sanitized),
+            cancellationToken);
+    }
+
     public async Task<LlmRawResponse> GenerateStructuredAsync(
         LlmRequest request,
         CancellationToken cancellationToken = default)
@@ -1147,6 +1208,100 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
                 $"{input.Topic} kavramını kendi cümlelerinizle bir örnek vererek açıklayınız.",
                 "Konunun temel aşamalarını sırasıyla yazınız ve her birinin önemini belirtiniz.",
                 "Günlük hayattan bu konuya uyan özgün bir senaryo oluşturunuz."
+            ]
+        };
+    }
+
+    private static QuizAiPayload BuildQuizFallback(QuizPromptInput input)
+    {
+        var types = input.QuestionTypes.Count > 0 ? input.QuestionTypes : [QuestionType.MultipleChoice];
+        var blooms = input.BloomLevels.Count > 0 ? input.BloomLevels : [BloomLevel.Remember, BloomLevel.Understand, BloomLevel.Apply];
+        var questions = new List<QuizQuestionAiPayload>();
+
+        for (var i = 0; i < input.QuestionCount; i++)
+        {
+            var qType = types[i % types.Count];
+            var bloom = blooms[i % blooms.Count];
+
+            if (qType == QuestionType.MultipleChoice)
+            {
+                var optA = $"{input.Topic} konusunun temel ilkesini doğru biçimde açıklar.";
+                var optB = "Konuyla ilgisiz yalnızca yüzeysel bir gözlemi ifade eder.";
+                var optC = "Kavramlar arasındaki neden-sonuç ilişkisini tersine çevirir.";
+                var optD = "Yalnızca istisnai durumlar için geçerli bir varsayımdır.";
+
+                questions.Add(new QuizQuestionAiPayload
+                {
+                    QuestionText = $"({i + 1}) {input.Topic} ile ilgili aşağıdaki ifadelerden hangisi doğrudur?",
+                    QuestionType = QuestionType.MultipleChoice.ToString(),
+                    Difficulty = input.Difficulty.ToString(),
+                    BloomLevel = bloom.ToString(),
+                    Options = [optA, optB, optC, optD],
+                    CorrectAnswer = optA,
+                    Points = 10,
+                    Explanation = $"{input.Topic} kapsamında temel kavramsal ilişki A seçeneğinde doğru verilmiştir."
+                });
+            }
+            else if (qType == QuestionType.TrueFalse)
+            {
+                questions.Add(new QuizQuestionAiPayload
+                {
+                    QuestionText = $"({i + 1}) {input.Topic} kavramı {input.Subject} dersinde temel ilkelerin sistematik analiziyle açıklanabilir.",
+                    QuestionType = QuestionType.TrueFalse.ToString(),
+                    Difficulty = input.Difficulty.ToString(),
+                    BloomLevel = bloom.ToString(),
+                    Options = ["Doğru", "Yanlış"],
+                    CorrectAnswer = "Doğru",
+                    Points = 10,
+                    Explanation = "İfade temel konu kazanımıyla uyumlu olduğu için doğrudur."
+                });
+            }
+            else
+            {
+                questions.Add(new QuizQuestionAiPayload
+                {
+                    QuestionText = $"({i + 1}) {input.Topic} konusunu kendi cümlelerinizle açıklayıp günlük yaşamdan bir örnek veriniz.",
+                    QuestionType = QuestionType.ShortAnswer.ToString(),
+                    Difficulty = input.Difficulty.ToString(),
+                    BloomLevel = bloom.ToString(),
+                    Options = [],
+                    CorrectAnswer = $"{input.Topic} temel tanımı ve doğru bağlamda günlük yaşam örneği.",
+                    Points = 15,
+                    Explanation = "Kavramın doğru tanımlanması ve geçerli bir örnekle desteklenmesi beklenir."
+                });
+            }
+        }
+
+        return new QuizAiPayload
+        {
+            Title = $"{input.GradeLevel} {input.Subject} — {input.Topic} Değerlendirme Quizi",
+            Instructions = "Tüm soruları dikkatlice okuyunuz. Çoktan seçmeli sorularda tek seçenek işaretleyiniz, açık uçlu sorularda gerekçenizi yazınız.",
+            Questions = questions
+        };
+    }
+
+    private static MisconceptionAnalysisAiPayload BuildMisconceptionFallback(MisconceptionPromptInput input)
+    {
+        return new MisconceptionAnalysisAiPayload
+        {
+            OverallSummary = $"{input.Topic} konusundaki yanıtlar incelendiğinde temel kavramlar arası ilişkilendirmede kısmi kavram yanılgıları gözlemlenmiştir.",
+            Misconceptions =
+            [
+                new MisconceptionItemPayload
+                {
+                    Concept = input.Topic,
+                    MisconceptionTitle = "Neden-Sonuç İlişkisini Karıştırma",
+                    LikelyCause = "Kavramın tanımı ezberlenmiş ancak yeni bir bağlama transfer edilirken temel koşul gözden kaçırılmıştır.",
+                    Severity = "Medium",
+                    TeacherRecommendation = "Sonraki derste karşıt örnekler (non-examples) üzerinden kısa bir kavram haritası çalışması yapın.",
+                    StudentFeedback = $"{input.Topic} konusunda temel fikri yakalamışsın; ancak kavramı uygularken koşulları adım adım kontrol etmen doğru sonuca ulaşmanı kolaylaştıracaktır."
+                }
+            ],
+            StudentConstructiveFeedback = $"{input.Topic} konusundaki çaban çok değerli. Yanlış yanıtladığın sorularda özellikle kavramlar arasındaki temel ilişkiyi tekrar gözden geçirip bir örnek üzerinde denemen konuyu pekiştirecektir.",
+            TeacherActionSteps =
+            [
+                "Hatalı sorulardaki kavramları karşılaştırmalı tablo ile özetleyin.",
+                "Benzer düzeyde 1-2 rehberli alıştırma ile kavramsal netliği doğrulayın."
             ]
         };
     }

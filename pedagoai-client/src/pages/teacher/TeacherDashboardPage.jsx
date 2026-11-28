@@ -39,9 +39,11 @@ export default function TeacherDashboardPage() {
         />
         <ModuleCard
           icon={ClipboardCheck}
-          badge="Yakında"
+          badge="Aktif"
           title="AI Learning & Assessment"
-          description="Quiz üretici, 6 seviyeli Bloom analizi, akıllı rubrik, deterministik ve öğretmen onaylı değerlendirme ile kavram yanılgısı tespiti."
+          description="Bloom taksonomili quiz üretici, deterministik ve öğretmen onaylı puanlama ile AI kavram yanılgısı analizi."
+          to="/teacher/assessments"
+          actionLabel="Ölçme Paneline Git"
         />
         <ModuleCard
           icon={BarChart3}

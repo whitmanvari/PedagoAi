@@ -13,9 +13,12 @@ import LessonPlannerPage from '../pages/teacher/LessonPlannerPage';
 import TeachingMethodsPage from '../pages/teacher/TeachingMethodsPage';
 import ActivityGeneratorPage from '../pages/teacher/ActivityGeneratorPage';
 import LearningMaterialsPage from '../pages/teacher/LearningMaterialsPage';
+import AssessmentStudioPage from '../pages/teacher/AssessmentStudioPage';
+import QuizSubmissionsPage from '../pages/teacher/QuizSubmissionsPage';
 import StudentWorkspacePage from '../pages/student/StudentWorkspacePage';
 import StudentClassroomsPage from '../pages/student/StudentClassroomsPage';
 import StudentClassroomDetailPage from '../pages/student/StudentClassroomDetailPage';
+import StudentQuizTakePage from '../pages/student/StudentQuizTakePage';
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
 import ForbiddenPage from '../pages/shared/ForbiddenPage';
 import NotFoundPage from '../pages/shared/NotFoundPage';
@@ -57,6 +60,8 @@ export const router = createBrowserRouter([
               { path: '/teacher/studio/teaching-methods', element: <TeachingMethodsPage /> },
               { path: '/teacher/studio/activities', element: <ActivityGeneratorPage /> },
               { path: '/teacher/studio/materials', element: <LearningMaterialsPage /> },
+              { path: '/teacher/assessments', element: <AssessmentStudioPage /> },
+              { path: '/teacher/assessments/:quizId/submissions', element: <QuizSubmissionsPage /> },
             ],
           },
           {
@@ -65,6 +70,7 @@ export const router = createBrowserRouter([
               { path: '/student/workspace', element: <StudentWorkspacePage /> },
               { path: '/student/classrooms', element: <StudentClassroomsPage /> },
               { path: '/student/classrooms/:classroomId', element: <StudentClassroomDetailPage /> },
+              { path: '/student/quizzes/:quizId', element: <StudentQuizTakePage /> },
             ],
           },
           {

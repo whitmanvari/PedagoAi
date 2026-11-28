@@ -31,9 +31,11 @@ export default function StudentWorkspacePage() {
         />
         <ModuleCard
           icon={BookOpen}
-          badge="Yakında"
+          badge="Aktif"
           title="Ders Materyalleri ve Quizler"
-          description="Öğretmeninin yayınladığı çalışma materyallerine, PDF dokümanlara ve quizlere buradan erişebilirsin."
+          description="Öğretmeninin yayınladığı çalışma materyallerine, PDF dokümanlara ve quizlere sınıfların üzerinden erişebilirsin."
+          to="/student/classrooms"
+          actionLabel="İçerikleri Gör"
         />
         <ModuleCard
           icon={MessageSquare}

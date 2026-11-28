@@ -4,7 +4,9 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   BookOpen,
+  CheckCircle2,
   ClipboardCheck,
   FileText,
   GraduationCap,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 import { clearSelectedClassroom, fetchClassroomDetail } from '../../store/classroomSlice';
 import { studioService } from '../../services/studioService';
+import { assessmentService } from '../../services/assessmentService';
 import Button from '../../components/common/Button';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
@@ -36,20 +39,25 @@ export default function StudentClassroomDetailPage() {
   } = useSelector((state) => state.classrooms);
 
   const [published, setPublished] = useState({ lessonPlans: [], activities: [], materials: [] });
+  const [quizzes, setQuizzes] = useState([]);
   const [contentLoading, setContentLoading] = useState(false);
 
   useEffect(() => {
     if (classroomId) {
       dispatch(fetchClassroomDetail(classroomId));
       setContentLoading(true);
-      studioService
-        .getPublishedByClassroom(classroomId)
-        .then((res) => {
-          if (res?.success && res?.data) {
-            setPublished(res.data);
+      Promise.allSettled([
+        studioService.getPublishedByClassroom(classroomId),
+        assessmentService.getPublishedQuizzesByClassroom(classroomId),
+      ])
+        .then(([studioRes, quizRes]) => {
+          if (studioRes.status === 'fulfilled' && studioRes.value?.success && studioRes.value?.data) {
+            setPublished(studioRes.value.data);
+          }
+          if (quizRes.status === 'fulfilled' && quizRes.value?.success && quizRes.value?.data) {
+            setQuizzes(quizRes.value.data);
           }
         })
-        .catch(() => {})
         .finally(() => setContentLoading(false));
     }
     return () => {
@@ -91,7 +99,10 @@ export default function StudentClassroomDetailPage() {
   }
 
   const totalItems =
-    published.lessonPlans.length + published.activities.length + published.materials.length;
+    quizzes.length +
+    published.lessonPlans.length +
+    published.activities.length +
+    published.materials.length;
 
   return (
     <div className="space-y-6">
@@ -145,15 +156,62 @@ export default function StudentClassroomDetailPage() {
       </div>
 
       {contentLoading ? (
-        <LoadingSpinner message="Yayınlanan ders içerikleri yükleniyor..." />
+        <LoadingSpinner message="Yayınlanan ders içerikleri ve quizler yükleniyor..." />
       ) : totalItems === 0 ? (
         <EmptyState
           icon={ClipboardCheck}
           title="Henüz yayınlanmış bir içerik yok"
-          description="Öğretmenin ders materyali, etkinlik veya ders planı yayınladığında bu sınıfta görünecektir."
+          description="Öğretmenin ders materyali, etkinlik veya quiz yayınladığında bu sınıfta görünecektir."
         />
       ) : (
         <div className="space-y-6">
+          {quizzes.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <ClipboardCheck className="h-5 w-5 text-indigo-600" />
+                Quizler ({quizzes.length})
+              </h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {quizzes.map((quiz) => (
+                  <div
+                    key={quiz.id}
+                    className="flex flex-col justify-between rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                          {quiz.questionCount} Soru &bull; {quiz.totalPoints} Puan
+                        </span>
+                        {quiz.hasCurrentStudentSubmitted && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Tamamlandı ({quiz.currentStudentScore}/{quiz.totalPoints})
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-2.5 text-base font-bold text-slate-900">{quiz.title}</h3>
+                      <p className="mt-1 text-xs text-slate-500">{quiz.topic}</p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-100">
+                      <Link
+                        to={`/student/quizzes/${quiz.id}`}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                          quiz.hasCurrentStudentSubmitted
+                            ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                            : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                        }`}
+                      >
+                        {quiz.hasCurrentStudentSubmitted ? 'Sonucumu ve Geri Bildirimi Gör' : 'Quizi Çöz'}
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {published.materials.length > 0 && (
             <section className="space-y-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">

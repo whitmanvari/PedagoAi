@@ -21,4 +21,14 @@ public interface IAIService
         Guid userId,
         MaterialPromptInput input,
         CancellationToken cancellationToken = default);
+
+    Task<AiExecutionResult<QuizAiPayload>> GenerateQuizAsync(
+        Guid userId,
+        QuizPromptInput input,
+        CancellationToken cancellationToken = default);
+
+    Task<AiExecutionResult<MisconceptionAnalysisAiPayload>> AnalyzeMisconceptionsAsync(
+        Guid userId,
+        MisconceptionPromptInput input,
+        CancellationToken cancellationToken = default);
 }

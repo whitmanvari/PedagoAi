@@ -87,6 +87,114 @@ public class AIResponseValidator
         return new AiValidationResult<MaterialAiPayload>(true, payload);
     }
 
+    public AiValidationResult<QuizAiPayload> ValidateQuiz(string rawJson)
+    {
+        if (!TryDeserialize<QuizAiPayload>(rawJson, out var payload, out var parseError) || payload is null)
+        {
+            return new AiValidationResult<QuizAiPayload>(false, null, parseError);
+        }
+
+        if (string.IsNullOrWhiteSpace(payload.Title))
+            return new AiValidationResult<QuizAiPayload>(false, null, "Quiz başlığı eksik.");
+
+        if (payload.Questions.Count == 0)
+            return new AiValidationResult<QuizAiPayload>(false, null, "Quiz en az bir soru içermelidir.");
+
+        foreach (var q in payload.Questions)
+        {
+            if (string.IsNullOrWhiteSpace(q.QuestionText))
+                return new AiValidationResult<QuizAiPayload>(false, null, "Boş soru metni tespit edildi.");
+
+            if (!Enum.TryParse<QuestionType>(q.QuestionType, true, out var parsedType))
+                q.QuestionType = QuestionType.MultipleChoice.ToString();
+            else
+                q.QuestionType = parsedType.ToString();
+
+            if (!Enum.TryParse<DifficultyLevel>(q.Difficulty, true, out var parsedDiff))
+                q.Difficulty = DifficultyLevel.Medium.ToString();
+            else
+                q.Difficulty = parsedDiff.ToString();
+
+            if (!Enum.TryParse<BloomLevel>(q.BloomLevel, true, out var parsedBloom))
+                q.BloomLevel = BloomLevel.Understand.ToString();
+            else
+                q.BloomLevel = parsedBloom.ToString();
+
+            if (q.Points <= 0)
+                q.Points = 10;
+
+            var effectiveType = Enum.Parse<QuestionType>(q.QuestionType);
+            if (effectiveType == QuestionType.MultipleChoice)
+            {
+                q.Options = q.Options.Where(o => !string.IsNullOrWhiteSpace(o)).Select(o => o.Trim()).ToList();
+                if (q.Options.Count < 2)
+                    return new AiValidationResult<QuizAiPayload>(false, null, "Çoktan seçmeli sorularda en az 2 seçenek olmalıdır.");
+
+                q.CorrectAnswer = ResolveMatchingOption(q.CorrectAnswer, q.Options);
+            }
+            else if (effectiveType == QuestionType.TrueFalse)
+            {
+                q.Options = ["Doğru", "Yanlış"];
+                var norm = (q.CorrectAnswer ?? string.Empty).Trim().ToLowerInvariant();
+                q.CorrectAnswer = norm is "true" or "doğru" or "dogru" ? "Doğru" : "Yanlış";
+            }
+            else
+            {
+                q.Options = new List<string>();
+                if (string.IsNullOrWhiteSpace(q.CorrectAnswer))
+                    q.CorrectAnswer = "Öğretmen değerlendirmesi";
+            }
+        }
+
+        return new AiValidationResult<QuizAiPayload>(true, payload);
+    }
+
+    public AiValidationResult<MisconceptionAnalysisAiPayload> ValidateMisconceptionAnalysis(string rawJson)
+    {
+        if (!TryDeserialize<MisconceptionAnalysisAiPayload>(rawJson, out var payload, out var parseError) || payload is null)
+        {
+            return new AiValidationResult<MisconceptionAnalysisAiPayload>(false, null, parseError);
+        }
+
+        if (string.IsNullOrWhiteSpace(payload.OverallSummary))
+            return new AiValidationResult<MisconceptionAnalysisAiPayload>(false, null, "Genel özet alanı eksik.");
+
+        if (string.IsNullOrWhiteSpace(payload.StudentConstructiveFeedback))
+            payload.StudentConstructiveFeedback = payload.OverallSummary;
+
+        foreach (var item in payload.Misconceptions)
+        {
+            var sev = (item.Severity ?? string.Empty).Trim();
+            if (!sev.Equals("High", StringComparison.OrdinalIgnoreCase)
+                && !sev.Equals("Medium", StringComparison.OrdinalIgnoreCase)
+                && !sev.Equals("Low", StringComparison.OrdinalIgnoreCase))
+            {
+                item.Severity = "Medium";
+            }
+        }
+
+        return new AiValidationResult<MisconceptionAnalysisAiPayload>(true, payload);
+    }
+
+    private static string ResolveMatchingOption(string? correctAnswer, List<string> options)
+    {
+        if (string.IsNullOrWhiteSpace(correctAnswer))
+            return options[0];
+
+        var trimmed = correctAnswer.Trim();
+        var exact = options.FirstOrDefault(o => string.Equals(o, trimmed, StringComparison.OrdinalIgnoreCase));
+        if (exact is not null) return exact;
+
+        if (trimmed.Length == 1 && char.IsLetter(trimmed[0]))
+        {
+            var idx = char.ToUpperInvariant(trimmed[0]) - 'A';
+            if (idx >= 0 && idx < options.Count) return options[idx];
+        }
+
+        var prefixMatch = options.FirstOrDefault(o => o.StartsWith(trimmed, StringComparison.OrdinalIgnoreCase));
+        return prefixMatch ?? options[0];
+    }
+
     private static bool TryDeserialize<T>(string rawJson, out T? result, out string? error)
     {
         result = default;

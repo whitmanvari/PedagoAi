@@ -225,6 +225,45 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
             cancellationToken);
     }
 
+    public Task<AiExecutionResult<PedagogicalRecommendationAiPayload>> GeneratePedagogicalRecommendationsAsync(
+        Guid userId,
+        PedagogicalRecommendationPromptInput input,
+        CancellationToken cancellationToken = default)
+    {
+        var sanitizedThemes = input.AnonymizedExitTicketThemes
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Select(t => _piiSanitizer.SanitizeText(t))
+            .Take(10)
+            .ToList();
+
+        var sanitizedMisconceptions = input.TopMisconceptions
+            .Select(m => m with
+            {
+                MisconceptionTitle = _piiSanitizer.SanitizeText(m.MisconceptionTitle),
+                Concept = _piiSanitizer.SanitizeText(m.Concept)
+            })
+            .ToList();
+
+        var sanitized = input with
+        {
+            Subject = _piiSanitizer.SanitizeText(input.Subject),
+            GradeLevel = _piiSanitizer.SanitizeText(input.GradeLevel),
+            TopMisconceptions = sanitizedMisconceptions,
+            AnonymizedExitTicketThemes = sanitizedThemes
+        };
+
+        return ExecuteFeatureAsync(
+            userId,
+            AiFeatureType.PedagogicalRecommendation,
+            PedagogicalRecommendationPrompt.TemplateName,
+            PedagogicalRecommendationPrompt.Version,
+            PedagogicalRecommendationPrompt.BuildSystemPrompt(),
+            PedagogicalRecommendationPrompt.BuildUserPrompt(sanitized),
+            raw => _validator.ValidatePedagogicalRecommendation(raw),
+            () => BuildPedagogicalRecommendationFallback(sanitized),
+            cancellationToken);
+    }
+
     public async Task<LlmRawResponse> GenerateStructuredAsync(
         LlmRequest request,
         CancellationToken cancellationToken = default)
@@ -1303,6 +1342,58 @@ public class OpenAiCompatibleService : IAIService, ILlmClient
                 "Hatalı sorulardaki kavramları karşılaştırmalı tablo ile özetleyin.",
                 "Benzer düzeyde 1-2 rehberli alıştırma ile kavramsal netliği doğrulayın."
             ]
+        };
+    }
+
+    private static PedagogicalRecommendationAiPayload BuildPedagogicalRecommendationFallback(
+        PedagogicalRecommendationPromptInput input)
+    {
+        var weakestBloom = input.BloomMetrics
+            .Where(b => b.AnsweredCount > 0)
+            .OrderBy(b => b.AverageAccuracyPercentage)
+            .FirstOrDefault();
+
+        var topMisconception = input.TopMisconceptions.FirstOrDefault();
+
+        var recommendations = new List<PedagogicalRecommendationItemPayload>();
+
+        if (weakestBloom is not null)
+        {
+            recommendations.Add(new PedagogicalRecommendationItemPayload
+            {
+                Priority = weakestBloom.AverageAccuracyPercentage < 60 ? "High" : "Medium",
+                TargetArea = $"Bloom {weakestBloom.BloomLevel} Düzeyi",
+                EvidenceFromMetrics = $"{weakestBloom.BloomLevel} düzeyindeki sorularda ortalama doğruluk %{weakestBloom.AverageAccuracyPercentage:0.#} ({weakestBloom.AnsweredCount} yanıt).",
+                SuggestedAction = $"Sonraki derste {weakestBloom.BloomLevel} düzeyine odaklanan kademeli rehberli örnekler ve akran tartışması etkinliği uygulayın.",
+                RecommendedInstructionalModel = InstructionalModel.FiveE.ToString()
+            });
+        }
+
+        if (topMisconception is not null)
+        {
+            recommendations.Add(new PedagogicalRecommendationItemPayload
+            {
+                Priority = "High",
+                TargetArea = topMisconception.Concept,
+                EvidenceFromMetrics = $"Sınıfta '{topMisconception.MisconceptionTitle}' kavram yanılgısı {topMisconception.AffectedCount} kez tespit edildi.",
+                SuggestedAction = "Karşıt örnekler ve kısa tanılayıcı soru-cevap turu ile bu kavram yanılgısını ders başında doğrudan ele alın.",
+                RecommendedInstructionalModel = InstructionalModel.InquiryBased.ToString()
+            });
+        }
+
+        recommendations.Add(new PedagogicalRecommendationItemPayload
+        {
+            Priority = input.AverageExitTicketConfidence > 0 && input.AverageExitTicketConfidence < 3.5m ? "High" : "Medium",
+            TargetArea = $"{input.Subject} Pekiştirme ve Öz Değerlendirme",
+            EvidenceFromMetrics = $"Ortalama quiz başarısı %{input.AverageQuizScorePercentage:0.#}, Exit Ticket güven ortalaması {input.AverageExitTicketConfidence:0.##}/5.",
+            SuggestedAction = "Ders sonunda kısa bir Exit Ticket ve küçük grup özetleme etkinliğiyle öğrencilerin özgüvenini ve kavramsal netliğini destekleyin.",
+            RecommendedInstructionalModel = InstructionalModel.CooperativeLearning.ToString()
+        });
+
+        return new PedagogicalRecommendationAiPayload
+        {
+            OverallAssessment = $"{input.GradeLevel} {input.Subject} sınıfında {input.TotalSubmissionsCount} quiz gönderimi (ortalama %{input.AverageQuizScorePercentage:0.#}) ve {input.ExitTicketResponseCount} Exit Ticket yanıtı analiz edilerek öncelikli öğretim adımları belirlenmiştir.",
+            Recommendations = recommendations
         };
     }
 }

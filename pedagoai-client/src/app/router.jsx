@@ -15,10 +15,14 @@ import ActivityGeneratorPage from '../pages/teacher/ActivityGeneratorPage';
 import LearningMaterialsPage from '../pages/teacher/LearningMaterialsPage';
 import AssessmentStudioPage from '../pages/teacher/AssessmentStudioPage';
 import QuizSubmissionsPage from '../pages/teacher/QuizSubmissionsPage';
+import AnalyticsDashboardPage from '../pages/teacher/AnalyticsDashboardPage';
+import StudentProgressDetailPage from '../pages/teacher/StudentProgressDetailPage';
 import StudentWorkspacePage from '../pages/student/StudentWorkspacePage';
 import StudentClassroomsPage from '../pages/student/StudentClassroomsPage';
 import StudentClassroomDetailPage from '../pages/student/StudentClassroomDetailPage';
 import StudentQuizTakePage from '../pages/student/StudentQuizTakePage';
+import StudentExitTicketPage from '../pages/student/StudentExitTicketPage';
+import StudentProgressPage from '../pages/student/StudentProgressPage';
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
 import ForbiddenPage from '../pages/shared/ForbiddenPage';
 import NotFoundPage from '../pages/shared/NotFoundPage';
@@ -62,6 +66,12 @@ export const router = createBrowserRouter([
               { path: '/teacher/studio/materials', element: <LearningMaterialsPage /> },
               { path: '/teacher/assessments', element: <AssessmentStudioPage /> },
               { path: '/teacher/assessments/:quizId/submissions', element: <QuizSubmissionsPage /> },
+              { path: '/teacher/analytics', element: <AnalyticsDashboardPage /> },
+              { path: '/teacher/analytics/:classroomId', element: <AnalyticsDashboardPage /> },
+              {
+                path: '/teacher/analytics/:classroomId/students/:studentId',
+                element: <StudentProgressDetailPage />,
+              },
             ],
           },
           {
@@ -71,6 +81,8 @@ export const router = createBrowserRouter([
               { path: '/student/classrooms', element: <StudentClassroomsPage /> },
               { path: '/student/classrooms/:classroomId', element: <StudentClassroomDetailPage /> },
               { path: '/student/quizzes/:quizId', element: <StudentQuizTakePage /> },
+              { path: '/student/exit-tickets/:exitTicketId', element: <StudentExitTicketPage /> },
+              { path: '/student/progress', element: <StudentProgressPage /> },
             ],
           },
           {

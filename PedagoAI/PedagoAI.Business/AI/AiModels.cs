@@ -162,3 +162,44 @@ public class MisconceptionAnalysisAiPayload
     public string StudentConstructiveFeedback { get; set; } = string.Empty;
     public List<string> TeacherActionSteps { get; set; } = new();
 }
+
+public record BloomMetricInput(
+    string BloomLevel,
+    decimal AverageAccuracyPercentage,
+    int QuestionCount,
+    int AnsweredCount);
+
+public record MisconceptionMetricInput(
+    string MisconceptionTitle,
+    string Concept,
+    string Severity,
+    int AffectedCount);
+
+public record PedagogicalRecommendationPromptInput(
+    string Subject,
+    string GradeLevel,
+    int ActiveStudentCount,
+    int PublishedQuizCount,
+    int TotalSubmissionsCount,
+    decimal AverageQuizScorePercentage,
+    decimal CompletionRatePercentage,
+    int ExitTicketResponseCount,
+    decimal AverageExitTicketConfidence,
+    IReadOnlyList<BloomMetricInput> BloomMetrics,
+    IReadOnlyList<MisconceptionMetricInput> TopMisconceptions,
+    IReadOnlyList<string> AnonymizedExitTicketThemes);
+
+public class PedagogicalRecommendationItemPayload
+{
+    public string Priority { get; set; } = "Medium";
+    public string TargetArea { get; set; } = string.Empty;
+    public string EvidenceFromMetrics { get; set; } = string.Empty;
+    public string SuggestedAction { get; set; } = string.Empty;
+    public string RecommendedInstructionalModel { get; set; } = "FiveE";
+}
+
+public class PedagogicalRecommendationAiPayload
+{
+    public string OverallAssessment { get; set; } = string.Empty;
+    public List<PedagogicalRecommendationItemPayload> Recommendations { get; set; } = new();
+}

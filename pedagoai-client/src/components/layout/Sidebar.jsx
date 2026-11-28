@@ -25,13 +25,13 @@ const NAV_BY_ROLE = {
     { label: 'Etkinlik Üretici', to: '/teacher/studio/activities', icon: Puzzle },
     { label: 'Öğrenme Materyalleri', to: '/teacher/studio/materials', icon: FileText },
     { label: 'Ölçme & Değerlendirme', to: '/teacher/assessments', icon: ClipboardCheck },
-    { label: 'Öğrenme Analitiği', to: null, icon: BarChart3, badge: 'Yakında' },
+    { label: 'Öğrenme Analitiği', to: '/teacher/analytics', icon: BarChart3 },
   ],
   Student: [
     { label: 'Çalışma Alanım', to: '/student/workspace', icon: BookOpen },
     { label: 'Sınıflarım', to: '/student/classrooms', icon: Users },
-    { label: 'Sokratik Asistan & Quiz', to: null, icon: Sparkles, badge: 'Yakında' },
-    { label: 'Gelişim Takibim', to: null, icon: BarChart3, badge: 'Yakında' },
+    { label: 'Gelişim Takibim', to: '/student/progress', icon: BarChart3 },
+    { label: 'Sokratik Asistan', to: null, icon: Sparkles, badge: 'Yakında' },
   ],
   Admin: [
     { label: 'Yönetici Paneli', to: '/admin/dashboard', icon: ShieldCheck },

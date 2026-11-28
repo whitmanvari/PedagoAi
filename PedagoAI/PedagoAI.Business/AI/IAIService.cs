@@ -31,4 +31,9 @@ public interface IAIService
         Guid userId,
         MisconceptionPromptInput input,
         CancellationToken cancellationToken = default);
+
+    Task<AiExecutionResult<PedagogicalRecommendationAiPayload>> GeneratePedagogicalRecommendationsAsync(
+        Guid userId,
+        PedagogicalRecommendationPromptInput input,
+        CancellationToken cancellationToken = default);
 }

@@ -45,9 +45,11 @@ export default function StudentWorkspacePage() {
         />
         <ModuleCard
           icon={BarChart3}
-          badge="Yakında"
+          badge="Aktif"
           title="Gelişim Takibim"
           description="Onaylanmış quiz sonuçlarını, Exit Ticket yanıtlarını ve Bloom kazanım ilerlemeni takip edebilirsin."
+          to="/student/progress"
+          actionLabel="Gelişimimi Gör"
         />
       </div>
     </div>

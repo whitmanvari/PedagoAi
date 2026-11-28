@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PedagoAI.Business.AI;
 using PedagoAI.Business.Options;
 using PedagoAI.Business.Privacy;
+using PedagoAI.Business.Services.Analytics;
 using PedagoAI.Business.Services.Assessment;
 using PedagoAI.Business.Services.Auth;
 using PedagoAI.Business.Services.Classrooms;
@@ -68,6 +69,7 @@ public static class DependencyInjection
         services.AddScoped<IClassroomRepository, ClassroomRepository>();
         services.AddScoped<ITeachingStudioRepository, TeachingStudioRepository>();
         services.AddScoped<IAssessmentRepository, AssessmentRepository>();
+        services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddSingleton<IPiiSanitizerService, PiiSanitizerService>();
@@ -79,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<IClassroomBusinessService, ClassroomBusinessService>();
         services.AddScoped<ITeachingStudioBusinessService, TeachingStudioBusinessService>();
         services.AddScoped<IAssessmentBusinessService, AssessmentBusinessService>();
+        services.AddScoped<IAnalyticsBusinessService, AnalyticsBusinessService>();
 
         return services;
     }

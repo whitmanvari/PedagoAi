@@ -176,6 +176,48 @@ public class AIResponseValidator
         return new AiValidationResult<MisconceptionAnalysisAiPayload>(true, payload);
     }
 
+    public AiValidationResult<PedagogicalRecommendationAiPayload> ValidatePedagogicalRecommendation(string rawJson)
+    {
+        if (!TryDeserialize<PedagogicalRecommendationAiPayload>(rawJson, out var payload, out var parseError) || payload is null)
+        {
+            return new AiValidationResult<PedagogicalRecommendationAiPayload>(false, null, parseError);
+        }
+
+        if (string.IsNullOrWhiteSpace(payload.OverallAssessment))
+            return new AiValidationResult<PedagogicalRecommendationAiPayload>(false, null, "Genel değerlendirme alanı eksik.");
+
+        if (payload.Recommendations.Count == 0)
+            return new AiValidationResult<PedagogicalRecommendationAiPayload>(false, null, "En az bir pedagojik öneri üretilmelidir.");
+
+        foreach (var item in payload.Recommendations)
+        {
+            if (string.IsNullOrWhiteSpace(item.TargetArea) || string.IsNullOrWhiteSpace(item.SuggestedAction))
+                return new AiValidationResult<PedagogicalRecommendationAiPayload>(false, null, "Öneri hedef alanı ve eylem açıklaması zorunludur.");
+
+            var prio = (item.Priority ?? string.Empty).Trim();
+            if (prio.Equals("High", StringComparison.OrdinalIgnoreCase))
+                item.Priority = "High";
+            else if (prio.Equals("Low", StringComparison.OrdinalIgnoreCase))
+                item.Priority = "Low";
+            else
+                item.Priority = "Medium";
+
+            if (!Enum.TryParse<InstructionalModel>(item.RecommendedInstructionalModel, true, out var parsedModel))
+            {
+                item.RecommendedInstructionalModel = InstructionalModel.FiveE.ToString();
+            }
+            else
+            {
+                item.RecommendedInstructionalModel = parsedModel.ToString();
+            }
+
+            if (string.IsNullOrWhiteSpace(item.EvidenceFromMetrics))
+                item.EvidenceFromMetrics = "Sınıf ölçme ve geri bildirim verileri üzerinden belirlenmiştir.";
+        }
+
+        return new AiValidationResult<PedagogicalRecommendationAiPayload>(true, payload);
+    }
+
     private static string ResolveMatchingOption(string? correctAnswer, List<string> options)
     {
         if (string.IsNullOrWhiteSpace(correctAnswer))

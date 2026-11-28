@@ -5,11 +5,13 @@ import {
   AlertCircle,
   Archive,
   ArrowLeft,
+  BarChart3,
   BookOpen,
   Calendar,
   Pencil,
   RefreshCw,
   Sparkles,
+  TrendingUp,
   UserMinus,
   Users,
 } from 'lucide-react';
@@ -215,18 +217,26 @@ export default function ClassroomDetailPage() {
             </div>
           </div>
 
-          {!classroom.isArchived && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Button variant="secondary" onClick={() => setEditModalOpen(true)}>
-                <Pencil className="h-4 w-4" />
-                Düzenle
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link to={`/teacher/analytics/${classroomId}`}>
+              <Button variant="primary">
+                <BarChart3 className="h-4 w-4" />
+                Sınıf Analitiği
               </Button>
-              <Button variant="danger" onClick={() => setArchiveConfirmOpen(true)}>
-                <Archive className="h-4 w-4" />
-                Arşivle
-              </Button>
-            </div>
-          )}
+            </Link>
+            {!classroom.isArchived && (
+              <>
+                <Button variant="secondary" onClick={() => setEditModalOpen(true)}>
+                  <Pencil className="h-4 w-4" />
+                  Düzenle
+                </Button>
+                <Button variant="danger" onClick={() => setArchiveConfirmOpen(true)}>
+                  <Archive className="h-4 w-4" />
+                  Arşivle
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -304,14 +314,23 @@ export default function ClassroomDetailPage() {
                         {formatDate(student.enrolledAt)}
                       </td>
                       <td className="py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setStudentToRemove(student)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-                        >
-                          <UserMinus className="h-3.5 w-3.5" />
-                          Çıkar
-                        </button>
+                        <div className="inline-flex items-center gap-2">
+                          <Link
+                            to={`/teacher/analytics/${classroomId}/students/${student.studentId}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
+                          >
+                            <TrendingUp className="h-3.5 w-3.5" />
+                            Gelişim
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setStudentToRemove(student)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                          >
+                            <UserMinus className="h-3.5 w-3.5" />
+                            Çıkar
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

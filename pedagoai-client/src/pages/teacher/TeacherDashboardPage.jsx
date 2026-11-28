@@ -47,9 +47,11 @@ export default function TeacherDashboardPage() {
         />
         <ModuleCard
           icon={BarChart3}
-          badge="Yakında"
+          badge="Aktif"
           title="Learning Analytics"
           description="Sınıf performans grafikleri, Exit Ticket analizleri, veriye dayalı AI pedagojik öneriler ve öğrenci gelişim takibi."
+          to="/teacher/analytics"
+          actionLabel="Analitik Paneline Git"
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   AlertCircle,
@@ -47,16 +48,18 @@ const fromLines = (text) =>
     .filter(Boolean);
 
 export default function LessonPlannerPage() {
+  const location = useLocation();
   const dispatch = useDispatch();
   const { lessonPlans, loadingList, generating, saving, error } = useSelector((state) => state.studio);
 
+  const prefill = location.state?.prefill;
   const [form, setForm] = useState({
-    subject: '',
-    gradeLevel: '',
-    topic: '',
-    instructionalModel: 'FiveE',
+    subject: prefill?.subject || '',
+    gradeLevel: prefill?.gradeLevel || '',
+    topic: prefill?.topic || '',
+    instructionalModel: prefill?.instructionalModel || 'FiveE',
     durationMinutes: 40,
-    targetOutcomes: '',
+    targetOutcomes: prefill?.targetOutcomes || '',
   });
   const [formError, setFormError] = useState(null);
   const [selectedId, setSelectedId] = useState(null);

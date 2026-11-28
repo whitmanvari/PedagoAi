@@ -153,6 +153,150 @@ namespace PedagoAI.DataAccess.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("PedagoAI.Entities.Analytics.ExitTicket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClassroomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("LessonPlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PromptsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonPlanId");
+
+                    b.HasIndex("TeacherId", "CreatedAt");
+
+                    b.HasIndex("ClassroomId", "Status", "CreatedAt");
+
+                    b.ToTable("ExitTickets", (string)null);
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Analytics.ExitTicketResponse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ConfidenceRating")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ExitTicketId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ResponsesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExitTicketId", "StudentId")
+                        .IsUnique();
+
+                    b.HasIndex("StudentId", "SubmittedAt");
+
+                    b.ToTable("ExitTicketResponses", (string)null);
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Analytics.PedagogicalRecommendation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("BasedOnPeriodEnd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("BasedOnPeriodStart")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ClassroomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsFallback")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModelName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RecommendationsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("SummaryMetricsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherId");
+
+                    b.HasIndex("ClassroomId", "CreatedAt");
+
+                    b.ToTable("PedagogicalRecommendations", (string)null);
+                });
+
             modelBuilder.Entity("PedagoAI.Entities.Assessment.MisconceptionAnalysis", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1066,6 +1210,70 @@ namespace PedagoAI.DataAccess.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PedagoAI.Entities.Analytics.ExitTicket", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Classrooms.Classroom", "Classroom")
+                        .WithMany()
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.TeachingStudio.LessonPlan", "LessonPlan")
+                        .WithMany()
+                        .HasForeignKey("LessonPlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Classroom");
+
+                    b.Navigation("LessonPlan");
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Analytics.ExitTicketResponse", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Analytics.ExitTicket", "ExitTicket")
+                        .WithMany("Responses")
+                        .HasForeignKey("ExitTicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ExitTicket");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Analytics.PedagogicalRecommendation", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Classrooms.Classroom", "Classroom")
+                        .WithMany()
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Classroom");
+
+                    b.Navigation("Teacher");
+                });
+
             modelBuilder.Entity("PedagoAI.Entities.Assessment.MisconceptionAnalysis", b =>
                 {
                     b.HasOne("PedagoAI.Entities.Classrooms.Classroom", "Classroom")
@@ -1304,6 +1512,11 @@ namespace PedagoAI.DataAccess.Migrations
                     b.Navigation("Classroom");
 
                     b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Analytics.ExitTicket", b =>
+                {
+                    b.Navigation("Responses");
                 });
 
             modelBuilder.Entity("PedagoAI.Entities.Assessment.Quiz", b =>

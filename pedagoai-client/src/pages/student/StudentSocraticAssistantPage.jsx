@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { fetchClassrooms } from '../../store/classroomSlice';
+import { fetchMyGamificationProfile } from '../../store/gamificationSlice';
 import { socraticService } from '../../services/socraticService';
 import { addToast } from '../../store/uiSlice';
 import Button from '../../components/common/Button';
@@ -121,6 +122,12 @@ export default function StudentSocraticAssistantPage() {
       setInitialQuestion('');
       await loadSessions(selectedClassroomId);
       dispatch(addToast({ type: 'success', message: 'Sokratik rehberlik oturumu başlatıldı.' }));
+      dispatch(
+        fetchMyGamificationProfile({
+          triggerCelebration: true,
+          contextLabel: 'Sokratik Sorgulama Adımı!',
+        })
+      );
     } catch (err) {
       const message = err?.response?.data?.message || 'Oturum başlatılamadı.';
       setError(message);
@@ -141,6 +148,12 @@ export default function StudentSocraticAssistantPage() {
       setActiveSession(res.data);
       setReplyText('');
       await loadSessions(selectedClassroomId);
+      dispatch(
+        fetchMyGamificationProfile({
+          triggerCelebration: true,
+          contextLabel: 'Sokratik Sorgulama Adımı!',
+        })
+      );
     } catch (err) {
       const message = err?.response?.data?.message || 'Mesaj gönderilemedi.';
       setError(message);

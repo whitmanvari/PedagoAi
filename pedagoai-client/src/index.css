@@ -126,3 +126,87 @@
   transform-origin: center;
   animation: mascot-sparkle 3.1s ease-in-out 1.6s infinite;
 }
+
+@keyframes mascot-celebrate {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-7px) rotate(-4deg) scale(1.04);
+  }
+  55% {
+    transform: translateY(-4px) rotate(4deg) scale(1.03);
+  }
+  80% {
+    transform: translateY(-2px) rotate(-1.5deg) scale(1.01);
+  }
+}
+
+@keyframes aurora-orbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) rotate(0deg) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(96px) rotate(240deg) scale(1);
+  }
+}
+
+@keyframes quest-claim-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes modal-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.animate-mascot-celebrate {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-celebrate 1.7s ease-in-out infinite;
+}
+
+.animate-aurora-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aurora-orbit 12s linear infinite;
+}
+
+.animate-confetti-fall {
+  animation: confetti-fall 2.2s ease-out infinite;
+}
+
+.animate-quest-claim {
+  animation: quest-claim-glow 2s ease-in-out infinite;
+}
+
+.animate-modal-pop {
+  animation: modal-pop-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

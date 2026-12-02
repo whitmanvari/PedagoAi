@@ -689,6 +689,661 @@ namespace PedagoAI.DataAccess.Migrations
                     b.ToTable("ClassroomMembers", (string)null);
                 });
 
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.Badge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("CoinBonus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IconKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("XpBonus")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Badges", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000001"),
+                            Category = "Başlangıç",
+                            Code = "FIRST_STEP",
+                            CoinBonus = 10,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "İlk öğrenme etkinliğini tamamlayarak PedagoAI yolculuğuna başladın.",
+                            DisplayOrder = 1,
+                            IconKey = "footprints",
+                            IsActive = true,
+                            Name = "İlk Adım",
+                            XpBonus = 20
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000002"),
+                            Category = "Başarı",
+                            Code = "SHARP_MIND",
+                            CoinBonus = 20,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bir quizde %85 ve üzeri başarı oranına ulaştın.",
+                            DisplayOrder = 2,
+                            IconKey = "zap",
+                            IsActive = true,
+                            Name = "Keskin Zekâ",
+                            XpBonus = 40
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000003"),
+                            Category = "Pedagoji",
+                            Code = "BLOOM_MASTER",
+                            CoinBonus = 25,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Analiz, Değerlendirme veya Yaratma düzeyinde en az 3 soruyu doğru yanıtladın.",
+                            DisplayOrder = 3,
+                            IconKey = "crown",
+                            IsActive = true,
+                            Name = "Bloom Ustası",
+                            XpBonus = 50
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000004"),
+                            Category = "Geri Bildirim",
+                            Code = "CONCEPT_DETECTIVE",
+                            CoinBonus = 15,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Kavram yanılgısı geri bildirimini inceleyerek öğrenme boşluklarını keşfettin.",
+                            DisplayOrder = 4,
+                            IconKey = "search",
+                            IsActive = true,
+                            Name = "Kavram Dedektifi",
+                            XpBonus = 30
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000005"),
+                            Category = "Sorgulama",
+                            Code = "SOCRATIC_THINKER",
+                            CoinBonus = 20,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Sokratik Asistan ile en az 3 etkileşimli sorgulama adımı tamamladın.",
+                            DisplayOrder = 5,
+                            IconKey = "message-circle",
+                            IsActive = true,
+                            Name = "Sokratik Düşünür",
+                            XpBonus = 35
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000006"),
+                            Category = "İstikrar",
+                            Code = "STREAK_3",
+                            CoinBonus = 25,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Üst üste 3 gün boyunca düzenli öğrenme etkinliği gerçekleştirdin.",
+                            DisplayOrder = 6,
+                            IconKey = "flame",
+                            IsActive = true,
+                            Name = "3 Günlük Seri",
+                            XpBonus = 45
+                        });
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.Quest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("CoinReward")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("TargetCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("TriggerType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("XpReward")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Quests", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("c1000000-0000-0000-0000-000000000001"),
+                            Code = "DAILY_QUIZ_1",
+                            CoinReward = 20,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bugün sınıfta yayınlanan en az 1 quizi tamamla.",
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            Period = "Daily",
+                            TargetCount = 1,
+                            Title = "1 Quiz Çöz",
+                            TriggerType = "QuizSubmitted",
+                            XpReward = 40
+                        },
+                        new
+                        {
+                            Id = new Guid("c1000000-0000-0000-0000-000000000002"),
+                            Code = "DAILY_SOCRATIC_WORK",
+                            CoinReward = 15,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Sokratik Asistan ile en az 2 yönlendirici soru-cevap etkileşimi yap.",
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            Period = "Daily",
+                            TargetCount = 2,
+                            Title = "Sokratik Asistanla Çalış",
+                            TriggerType = "SocraticInteraction",
+                            XpReward = 35
+                        },
+                        new
+                        {
+                            Id = new Guid("c1000000-0000-0000-0000-000000000003"),
+                            Code = "DAILY_MISCONCEPTION_REVIEW",
+                            CoinReward = 15,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Öğretmen onaylı bir kavram yanılgısı geri bildirimini incele.",
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            Period = "Daily",
+                            TargetCount = 1,
+                            Title = "Kavram Yanılgısı Geri Bildirimini İncele",
+                            TriggerType = "MisconceptionReviewed",
+                            XpReward = 30
+                        },
+                        new
+                        {
+                            Id = new Guid("c1000000-0000-0000-0000-000000000004"),
+                            Code = "WEEKLY_HIGHER_BLOOM",
+                            CoinReward = 40,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bu hafta Analiz, Değerlendirme veya Yaratma düzeyinde 3 soruyu doğru yanıtla.",
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            Period = "Weekly",
+                            TargetCount = 3,
+                            Title = "Üst Düzey Bloom Sorusu Doğru Yap",
+                            TriggerType = "HigherOrderBloomCorrect",
+                            XpReward = 80
+                        },
+                        new
+                        {
+                            Id = new Guid("c1000000-0000-0000-0000-000000000005"),
+                            Code = "WEEKLY_QUIZ_MARATHON",
+                            CoinReward = 50,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bu hafta toplam 3 quizi tamamlayarak bilgini pekiştir.",
+                            DisplayOrder = 5,
+                            IsActive = true,
+                            Period = "Weekly",
+                            TargetCount = 3,
+                            Title = "Haftalık Quiz Maratonu",
+                            TriggerType = "QuizSubmitted",
+                            XpReward = 100
+                        });
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.RewardItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("CoinCost")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("PreviewKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("RewardItems", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("d1000000-0000-0000-0000-000000000001"),
+                            Category = "ProfileFrame",
+                            Code = "GOLDEN_FRAME",
+                            CoinCost = 60,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Profil kartına sıcak altın parıltılı başarı çerçevesi ekler.",
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            Name = "Altın Çerçeve",
+                            PreviewKey = "golden-frame"
+                        },
+                        new
+                        {
+                            Id = new Guid("d1000000-0000-0000-0000-000000000002"),
+                            Category = "MascotTheme",
+                            Code = "SPACE_MASCOT",
+                            CoinCost = 100,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Pedago maskotunu yıldız kaşifi kozmik temasıyla özelleştirir.",
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            Name = "Uzay Maskot",
+                            PreviewKey = "space-mascot"
+                        },
+                        new
+                        {
+                            Id = new Guid("d1000000-0000-0000-0000-000000000003"),
+                            Category = "Accessory",
+                            Code = "WISE_GLASSES",
+                            CoinCost = 50,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Maskotuna Sokratik düşünür simgesi klasik gözlük aksesuarı ekler.",
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            Name = "Bilge Gözlük",
+                            PreviewKey = "wise-glasses"
+                        },
+                        new
+                        {
+                            Id = new Guid("d1000000-0000-0000-0000-000000000004"),
+                            Category = "MascotTheme",
+                            Code = "FOREST_SCHOLAR",
+                            CoinCost = 80,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Odaklanmayı destekleyen zümrüt yeşili maskot teması sunar.",
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            Name = "Doğa Bilgini",
+                            PreviewKey = "forest-scholar"
+                        },
+                        new
+                        {
+                            Id = new Guid("d1000000-0000-0000-0000-000000000005"),
+                            Category = "ProfileFrame",
+                            Code = "AURORA_FRAME",
+                            CoinCost = 120,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Üst düzey başarılar için kuzey ışıkları temalı profil çerçevesi.",
+                            DisplayOrder = 5,
+                            IsActive = true,
+                            Name = "Kutup Işığı Çerçevesi",
+                            PreviewKey = "aurora-frame"
+                        });
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.StudentBadge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BadgeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EarnedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BadgeId");
+
+                    b.HasIndex("StudentId", "BadgeId")
+                        .IsUnique();
+
+                    b.ToTable("StudentBadges", (string)null);
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.StudentGamificationProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Coins")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrentStreak")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("HasCompletedOnboarding")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastActivityDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("League")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("LearningGoal")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LongestStreak")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SelectedMascotTheme")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasDefaultValue("default");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("StudyStyle")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("TotalXp")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId")
+                        .IsUnique();
+
+                    b.HasIndex("TotalXp");
+
+                    b.ToTable("StudentGamificationProfiles", (string)null);
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.StudentQuest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ClaimedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CoinReward")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrentCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsClaimed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PeriodKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("QuestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TargetCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("XpReward")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestId");
+
+                    b.HasIndex("StudentId", "PeriodKey");
+
+                    b.HasIndex("StudentId", "QuestId", "PeriodKey")
+                        .IsUnique();
+
+                    b.ToTable("StudentQuests", (string)null);
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.StudentReward", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsEquipped")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("RewardItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UnlockedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RewardItemId");
+
+                    b.HasIndex("StudentId", "RewardItemId")
+                        .IsUnique();
+
+                    b.ToTable("StudentRewards", (string)null);
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.XpTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AwardedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ClassroomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CoinDelta")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("XpDelta")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AwardedByUserId");
+
+                    b.HasIndex("ClassroomId", "CreatedAt");
+
+                    b.HasIndex("StudentId", "CreatedAt");
+
+                    b.HasIndex("StudentId", "SourceType", "ReferenceId");
+
+                    b.ToTable("XpTransactions", (string)null);
+                });
+
             modelBuilder.Entity("PedagoAI.Entities.Governance.AIRequestLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1496,6 +2151,99 @@ namespace PedagoAI.DataAccess.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.StudentBadge", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Gamification.Badge", "Badge")
+                        .WithMany("StudentBadges")
+                        .HasForeignKey("BadgeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Badge");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.StudentGamificationProfile", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.StudentQuest", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Gamification.Quest", "Quest")
+                        .WithMany("StudentQuests")
+                        .HasForeignKey("QuestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Quest");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.StudentReward", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Gamification.RewardItem", "RewardItem")
+                        .WithMany("StudentRewards")
+                        .HasForeignKey("RewardItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RewardItem");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.XpTransaction", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "AwardedByUser")
+                        .WithMany()
+                        .HasForeignKey("AwardedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PedagoAI.Entities.Classrooms.Classroom", "Classroom")
+                        .WithMany()
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AwardedByUser");
+
+                    b.Navigation("Classroom");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("PedagoAI.Entities.Governance.AIRequestLog", b =>
                 {
                     b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "User")
@@ -1649,6 +2397,21 @@ namespace PedagoAI.DataAccess.Migrations
             modelBuilder.Entity("PedagoAI.Entities.Classrooms.Classroom", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.Badge", b =>
+                {
+                    b.Navigation("StudentBadges");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.Quest", b =>
+                {
+                    b.Navigation("StudentQuests");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.RewardItem", b =>
+                {
+                    b.Navigation("StudentRewards");
                 });
 
             modelBuilder.Entity("PedagoAI.Entities.Socratic.SocraticSession", b =>

@@ -8,6 +8,7 @@ using PedagoAI.Business.Services.Analytics;
 using PedagoAI.Business.Services.Assessment;
 using PedagoAI.Business.Services.Auth;
 using PedagoAI.Business.Services.Classrooms;
+using PedagoAI.Business.Services.Gamification;
 using PedagoAI.Business.Services.Socratic;
 using PedagoAI.Business.Services.TeachingStudio;
 using PedagoAI.DataAccess.Repositories;
@@ -74,6 +75,7 @@ public static class DependencyInjection
         services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
         services.AddScoped<ISocraticRepository, SocraticRepository>();
         services.AddScoped<IAdminRepository, AdminRepository>();
+        services.AddScoped<IGamificationRepository, GamificationRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddSingleton<IPiiSanitizerService, PiiSanitizerService>();
@@ -88,6 +90,7 @@ public static class DependencyInjection
         services.AddScoped<IAnalyticsBusinessService, AnalyticsBusinessService>();
         services.AddScoped<ISocraticBusinessService, SocraticBusinessService>();
         services.AddScoped<IAdminBusinessService, AdminBusinessService>();
+        services.AddScoped<IGamificationService, GamificationService>();
 
         return services;
     }

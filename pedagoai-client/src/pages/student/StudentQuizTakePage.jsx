@@ -11,6 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { assessmentService } from '../../services/assessmentService';
+import { fetchMyGamificationProfile } from '../../store/gamificationSlice';
 import { addToast } from '../../store/uiSlice';
 import Button from '../../components/common/Button';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -53,6 +54,14 @@ export default function StudentQuizTakePage() {
           const subRes = await assessmentService.getMySubmission(quizId);
           if (active && subRes?.success && subRes?.data) {
             setSubmission(subRes.data);
+            if (subRes.data.latestMisconceptionAnalysis) {
+              dispatch(
+                fetchMyGamificationProfile({
+                  triggerCelebration: true,
+                  contextLabel: 'Kavram Yanılgısı Geri Bildirimi İncelendi!',
+                })
+              );
+            }
           }
         }
       } catch (err) {
@@ -68,7 +77,7 @@ export default function StudentQuizTakePage() {
     return () => {
       active = false;
     };
-  }, [quizId]);
+  }, [quizId, dispatch]);
 
   const handleAnswerChange = (questionId, value) => {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
@@ -89,6 +98,12 @@ export default function StudentQuizTakePage() {
       if (res?.success && res?.data) {
         setSubmission(res.data);
         dispatch(addToast({ type: 'success', message: 'Quiz yanıtların gönderildi!' }));
+        dispatch(
+          fetchMyGamificationProfile({
+            triggerCelebration: true,
+            contextLabel: 'Quiz Tamamlandı!',
+          })
+        );
       } else {
         dispatch(addToast({ type: 'error', message: res?.message || 'Quiz gönderilemedi.' }));
       }

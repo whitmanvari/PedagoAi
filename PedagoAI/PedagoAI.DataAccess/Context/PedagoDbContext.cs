@@ -5,6 +5,7 @@ using PedagoAI.Entities.Analytics;
 using PedagoAI.Entities.Assessment;
 using PedagoAI.Entities.Classrooms;
 using PedagoAI.Entities.Common;
+using PedagoAI.Entities.Gamification;
 using PedagoAI.Entities.Governance;
 using PedagoAI.Entities.Identity;
 using PedagoAI.Entities.Socratic;
@@ -36,6 +37,14 @@ public class PedagoDbContext : IdentityDbContext<ApplicationUser, IdentityRole<G
     public DbSet<PedagogicalRecommendation> PedagogicalRecommendations => Set<PedagogicalRecommendation>();
     public DbSet<SocraticSession> SocraticSessions => Set<SocraticSession>();
     public DbSet<SocraticMessage> SocraticMessages => Set<SocraticMessage>();
+    public DbSet<StudentGamificationProfile> StudentGamificationProfiles => Set<StudentGamificationProfile>();
+    public DbSet<Badge> Badges => Set<Badge>();
+    public DbSet<StudentBadge> StudentBadges => Set<StudentBadge>();
+    public DbSet<Quest> Quests => Set<Quest>();
+    public DbSet<StudentQuest> StudentQuests => Set<StudentQuest>();
+    public DbSet<RewardItem> RewardItems => Set<RewardItem>();
+    public DbSet<StudentReward> StudentRewards => Set<StudentReward>();
+    public DbSet<XpTransaction> XpTransactions => Set<XpTransaction>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

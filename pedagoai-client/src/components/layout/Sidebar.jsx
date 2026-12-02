@@ -10,6 +10,7 @@ import {
   Puzzle,
   ShieldCheck,
   Sparkles,
+  Trophy,
   Users,
   X,
 } from 'lucide-react';
@@ -110,6 +111,13 @@ const NAV_GROUPS_BY_ROLE = {
           icon: BarChart3,
           iconTone: 'bg-amber-100 text-amber-700',
         },
+        {
+          label: 'Yolculuk & Başarılar',
+          to: '/student/journey',
+          icon: Trophy,
+          iconTone: 'bg-indigo-100 text-indigo-700',
+          showQuestBadge: true,
+        },
       ],
     },
   ],
@@ -144,6 +152,11 @@ export default function Sidebar() {
   const dispatch = useDispatch();
   const { role } = useSelector((state) => state.auth);
   const { sidebarOpen } = useSelector((state) => state.ui);
+  const gamificationProfile = useSelector((state) => state.gamification.profile);
+  const claimableQuestCount =
+    role === 'Student' && gamificationProfile?.activeQuests
+      ? gamificationProfile.activeQuests.filter((q) => q.isCompleted && !q.isClaimed).length
+      : 0;
   const groups = NAV_GROUPS_BY_ROLE[role] || [];
 
   return (
@@ -210,7 +223,12 @@ export default function Sidebar() {
                     >
                       <Icon className="h-3.5 w-3.5" />
                     </span>
-                    <span className="truncate">{item.label}</span>
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {item.showQuestBadge && claimableQuestCount > 0 && (
+                      <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        {claimableQuestCount}
+                      </span>
+                    )}
                   </NavLink>
                 );
               })}

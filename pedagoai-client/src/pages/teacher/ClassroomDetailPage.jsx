@@ -25,12 +25,14 @@ import {
   updateClassroom,
 } from '../../store/classroomSlice';
 import { addToast } from '../../store/uiSlice';
+import { fetchClassroomLeaderboard } from '../../store/gamificationSlice';
 import Button from '../../components/common/Button';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ClassroomFormModal from '../../features/classrooms/ClassroomFormModal';
 import JoinCodeBanner from '../../features/classrooms/JoinCodeBanner';
+import ClassroomLeaderboardPanel from '../../features/gamification/ClassroomLeaderboardPanel';
 
 const formatDate = (value) => {
   if (!value) return '-';
@@ -111,6 +113,7 @@ export default function ClassroomDetailPage() {
           message: `${studentToRemove.firstName} ${studentToRemove.lastName} sınıftan çıkarıldı.`,
         })
       );
+      dispatch(fetchClassroomLeaderboard(classroomId));
       setStudentToRemove(null);
     } else {
       dispatch(
@@ -248,6 +251,12 @@ export default function ClassroomDetailPage() {
           loading={submitting}
         />
       )}
+
+      <ClassroomLeaderboardPanel
+        classroomId={classroomId}
+        variant="teacher"
+        isArchived={classroom.isArchived}
+      />
 
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">

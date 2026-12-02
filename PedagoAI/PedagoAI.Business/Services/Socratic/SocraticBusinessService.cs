@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using PedagoAI.Business.AI;
 using PedagoAI.Business.Common;
+using PedagoAI.Business.Services.Gamification;
 using PedagoAI.DataAccess.Repositories;
 using PedagoAI.DataAccess.UnitOfWork;
 using PedagoAI.Entities.Common;
@@ -18,6 +19,7 @@ public class SocraticBusinessService : ISocraticBusinessService
     private readonly IClassroomRepository _classroomRepository;
     private readonly IAIService _aiService;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IGamificationService _gamificationService;
     private readonly IUnitOfWork _unitOfWork;
 
     public SocraticBusinessService(
@@ -25,12 +27,14 @@ public class SocraticBusinessService : ISocraticBusinessService
         IClassroomRepository classroomRepository,
         IAIService aiService,
         UserManager<ApplicationUser> userManager,
+        IGamificationService gamificationService,
         IUnitOfWork unitOfWork)
     {
         _socraticRepository = socraticRepository;
         _classroomRepository = classroomRepository;
         _aiService = aiService;
         _userManager = userManager;
+        _gamificationService = gamificationService;
         _unitOfWork = unitOfWork;
     }
 
@@ -116,6 +120,13 @@ public class SocraticBusinessService : ISocraticBusinessService
 
         await _socraticRepository.AddSessionAsync(session, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await _gamificationService.RecordSocraticInteractionAsync(
+            studentId,
+            session.Id,
+            classroomId,
+            assistantMsg.OffTopicDetected,
+            cancellationToken);
 
         session.Classroom = classroom;
         return BusinessResult<SocraticMessageExchangeOutcome>.Success(
@@ -214,6 +225,13 @@ public class SocraticBusinessService : ISocraticBusinessService
         await _socraticRepository.AddMessageAsync(assistantMsg, cancellationToken);
         session.LastMessageAt = DateTime.UtcNow;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await _gamificationService.RecordSocraticInteractionAsync(
+            studentId,
+            session.Id,
+            session.ClassroomId,
+            assistantMsg.OffTopicDetected,
+            cancellationToken);
 
         session.Messages.Add(studentMsg);
         session.Messages.Add(assistantMsg);

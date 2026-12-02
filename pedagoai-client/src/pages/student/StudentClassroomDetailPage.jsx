@@ -24,6 +24,7 @@ import { analyticsService } from '../../services/analyticsService';
 import Button from '../../components/common/Button';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
+import ClassroomLeaderboardPanel from '../../features/gamification/ClassroomLeaderboardPanel';
 import {
   MATERIAL_TYPE_LABELS,
   MODEL_LABELS,
@@ -175,6 +176,8 @@ export default function StudentClassroomDetailPage() {
           </div>
         )}
       </div>
+
+      <ClassroomLeaderboardPanel classroomId={classroomId} variant="student" />
 
       {contentLoading ? (
         <LoadingSpinner message="Yayınlanan ders içerikleri ve quizler yükleniyor..." />

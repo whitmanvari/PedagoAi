@@ -2,6 +2,7 @@ using System.Text.Json;
 using PedagoAI.Business.AI;
 using PedagoAI.Business.Common;
 using PedagoAI.Business.Privacy;
+using PedagoAI.Business.Services.Gamification;
 using PedagoAI.DataAccess.Repositories;
 using PedagoAI.DataAccess.UnitOfWork;
 using PedagoAI.Entities.Assessment;
@@ -23,6 +24,7 @@ public class AssessmentBusinessService : IAssessmentBusinessService
     private readonly ITeachingStudioRepository _studioRepository;
     private readonly DeterministicGradingEngine _gradingEngine;
     private readonly IPiiSanitizerService _piiSanitizer;
+    private readonly IGamificationService _gamificationService;
     private readonly IUnitOfWork _unitOfWork;
 
     public AssessmentBusinessService(
@@ -32,6 +34,7 @@ public class AssessmentBusinessService : IAssessmentBusinessService
         ITeachingStudioRepository studioRepository,
         DeterministicGradingEngine gradingEngine,
         IPiiSanitizerService piiSanitizer,
+        IGamificationService gamificationService,
         IUnitOfWork unitOfWork)
     {
         _aiService = aiService;
@@ -40,6 +43,7 @@ public class AssessmentBusinessService : IAssessmentBusinessService
         _studioRepository = studioRepository;
         _gradingEngine = gradingEngine;
         _piiSanitizer = piiSanitizer;
+        _gamificationService = gamificationService;
         _unitOfWork = unitOfWork;
     }
 
@@ -417,6 +421,8 @@ public class AssessmentBusinessService : IAssessmentBusinessService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var saved = await _assessmentRepository.GetSubmissionDetailByIdAsync(submission.Id, cancellationToken) ?? submission;
+        await _gamificationService.RecordQuizSubmissionAsync(saved, cancellationToken);
+
         return BusinessResult<QuizSubmission>.Success(saved, 201, "Quiz yanıtlarınız kaydedildi.");
     }
 
@@ -428,6 +434,20 @@ public class AssessmentBusinessService : IAssessmentBusinessService
         var submission = await _assessmentRepository.GetSubmissionByQuizAndStudentAsync(quizId, studentId, cancellationToken);
         if (submission is null)
             return BusinessResult<QuizSubmission>.Failure(404, "SUBMISSION_NOT_FOUND", "Bu quiz için henüz bir gönderiminiz bulunmuyor.");
+
+        var approvedMisconception = submission.MisconceptionAnalyses
+            .Where(m => m.IsTeacherApproved)
+            .OrderByDescending(m => m.AnalyzedAt)
+            .FirstOrDefault();
+
+        if (approvedMisconception is not null)
+        {
+            await _gamificationService.RecordMisconceptionReviewAsync(
+                studentId,
+                approvedMisconception.Id,
+                submission.ClassroomId,
+                cancellationToken);
+        }
 
         return BusinessResult<QuizSubmission>.Success(submission);
     }
@@ -469,6 +489,21 @@ public class AssessmentBusinessService : IAssessmentBusinessService
         {
             if (submission.StudentId != userId)
                 return BusinessResult<QuizSubmission>.Failure(403, "FORBIDDEN_ACCESS", "Yalnızca kendi gönderiminizi görüntüleyebilirsiniz.");
+
+            var approvedMisconception = submission.MisconceptionAnalyses
+                .Where(m => m.IsTeacherApproved)
+                .OrderByDescending(m => m.AnalyzedAt)
+                .FirstOrDefault();
+
+            if (approvedMisconception is not null)
+            {
+                await _gamificationService.RecordMisconceptionReviewAsync(
+                    userId,
+                    approvedMisconception.Id,
+                    submission.ClassroomId,
+                    cancellationToken);
+            }
+
             return BusinessResult<QuizSubmission>.Success(submission);
         }
 

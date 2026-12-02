@@ -1,9 +1,32 @@
+import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import PedagoFooter from './PedagoFooter';
+import { fetchMyGamificationProfile } from '../../store/gamificationSlice';
+import GamificationOnboardingModal from '../../features/gamification/GamificationOnboardingModal';
+import GamificationCelebrationModal from '../../features/gamification/GamificationCelebrationModal';
 
 export default function AppShell() {
+  const dispatch = useDispatch();
+  const { isAuthenticated, role } = useSelector((state) => state.auth);
+  const { profileLoaded, profileLoading, profileError } = useSelector(
+    (state) => state.gamification
+  );
+
+  useEffect(() => {
+    if (
+      isAuthenticated &&
+      role === 'Student' &&
+      !profileLoaded &&
+      !profileLoading &&
+      !profileError
+    ) {
+      dispatch(fetchMyGamificationProfile());
+    }
+  }, [dispatch, isAuthenticated, role, profileLoaded, profileLoading, profileError]);
+
   return (
     <div className="pedago-atmosphere flex min-h-screen">
       <Sidebar />
@@ -14,6 +37,12 @@ export default function AppShell() {
         </main>
         <PedagoFooter />
       </div>
+      {role === 'Student' && (
+        <>
+          <GamificationOnboardingModal />
+          <GamificationCelebrationModal />
+        </>
+      )}
     </div>
   );
 }

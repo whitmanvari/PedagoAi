@@ -1,5 +1,5 @@
 import { useSelector } from 'react-redux';
-import { BarChart3, BookOpen, MessageSquare, Users } from 'lucide-react';
+import { BarChart3, BookOpen, MessageSquare, Trophy, Users } from 'lucide-react';
 import ModuleCard from '../../components/common/ModuleCard';
 import PedagoMascot from '../../components/common/PedagoMascot';
 import NotebookNotesCarousel from '../../components/common/NotebookNotesCarousel';
@@ -37,6 +37,11 @@ const STUDENT_NOTES = [
 
 export default function StudentWorkspacePage() {
   const { user } = useSelector((state) => state.auth);
+  const { profile } = useSelector((state) => state.gamification);
+
+  const claimableQuests = (profile?.activeQuests || []).filter(
+    (q) => q.isCompleted && !q.isClaimed
+  ).length;
 
   return (
     <div className="space-y-8">
@@ -110,6 +115,25 @@ export default function StudentWorkspacePage() {
           description="Onaylanmış quiz sonuçlarını, Exit Ticket yanıtlarını ve Bloom kazanım ilerlemeni takip edebilirsin."
           to="/student/progress"
           actionLabel="Gelişimimi Gör"
+        />
+        <ModuleCard
+          icon={Trophy}
+          badge={
+            claimableQuests > 0
+              ? `${claimableQuests} Ödül Hazır`
+              : profile
+                ? `${profile.leagueDisplayName} Ligi • Sv. ${profile.level}`
+                : 'Yeni'
+          }
+          tone="peach"
+          previewTags={[
+            profile ? `${profile.totalXp} XP` : 'Seviye Yolu',
+            profile ? `${profile.coins} PedagoPuan` : 'Rozet & Gardırop',
+          ]}
+          title="Yolculuk & Başarılar"
+          description="Günlük ve haftalık görevlerini tamamla, rozetlerini aç ve kazandığın PedagoPuanlarla maskotunu özelleştir."
+          to="/student/journey"
+          actionLabel="Yolculuğumu Aç"
         />
       </div>
 

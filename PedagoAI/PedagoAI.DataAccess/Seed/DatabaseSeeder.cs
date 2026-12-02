@@ -7,6 +7,7 @@ using PedagoAI.Entities.Assessment;
 using PedagoAI.Entities.Classrooms;
 using PedagoAI.Entities.Common;
 using PedagoAI.Entities.Enums;
+using PedagoAI.Entities.Gamification;
 using PedagoAI.Entities.Identity;
 using PedagoAI.Entities.TeachingStudio;
 
@@ -48,7 +49,10 @@ public static class DatabaseSeeder
             .AnyAsync(c => c.JoinCode == "DEMO2026");
 
         if (classroomExists)
+        {
+            await EnsureDemoGamificationProfilesAsync(dbContext, student1.Id, student2.Id, student3.Id);
             return;
+        }
 
         var now = DateTime.UtcNow;
 
@@ -308,6 +312,89 @@ public static class DatabaseSeeder
             });
 
         await dbContext.SaveChangesAsync();
+        await EnsureDemoGamificationProfilesAsync(dbContext, student1.Id, student2.Id, student3.Id);
+    }
+
+    private static async Task EnsureDemoGamificationProfilesAsync(
+        PedagoDbContext dbContext,
+        Guid student1Id,
+        Guid student2Id,
+        Guid student3Id)
+    {
+        var now = DateTime.UtcNow;
+        var existingStudentIds = await dbContext.StudentGamificationProfiles
+            .AsNoTracking()
+            .Where(p => p.StudentId == student1Id || p.StudentId == student2Id || p.StudentId == student3Id)
+            .Select(p => p.StudentId)
+            .ToListAsync();
+
+        var toAdd = new List<StudentGamificationProfile>();
+
+        if (!existingStudentIds.Contains(student1Id))
+        {
+            toAdd.Add(new StudentGamificationProfile
+            {
+                StudentId = student1Id,
+                TotalXp = 310,
+                Coins = 140,
+                Level = 3,
+                Title = "Kavram Avcısı",
+                League = GamificationLeague.Bilgin,
+                CurrentStreak = 4,
+                LongestStreak = 5,
+                LastActivityDate = now.AddHours(-4),
+                LearningGoal = "deep_understanding",
+                StudyStyle = "socratic",
+                SelectedMascotTheme = "default",
+                HasCompletedOnboarding = true
+            });
+        }
+
+        if (!existingStudentIds.Contains(student2Id))
+        {
+            toAdd.Add(new StudentGamificationProfile
+            {
+                StudentId = student2Id,
+                TotalXp = 165,
+                Coins = 85,
+                Level = 2,
+                Title = "Meraklı Kaşif",
+                League = GamificationLeague.Kasif,
+                CurrentStreak = 2,
+                LongestStreak = 3,
+                LastActivityDate = now.AddDays(-1),
+                LearningGoal = "exam_prep",
+                StudyStyle = "step_by_step",
+                SelectedMascotTheme = "default",
+                HasCompletedOnboarding = true
+            });
+        }
+
+        if (!existingStudentIds.Contains(student3Id))
+        {
+            toAdd.Add(new StudentGamificationProfile
+            {
+                StudentId = student3Id,
+                TotalXp = 95,
+                Coins = 45,
+                Level = 1,
+                Title = "Meraklı Kaşif",
+                League = GamificationLeague.Kasif,
+                CurrentStreak = 1,
+                LongestStreak = 2,
+                LastActivityDate = now.AddDays(-1),
+                LearningGoal = "daily_practice",
+                StudyStyle = "visual",
+                SelectedMascotTheme = "default",
+                HasCompletedOnboarding = false
+            });
+        }
+
+        if (toAdd.Count > 0)
+        {
+            await dbContext.StudentGamificationProfiles.AddRangeAsync(toAdd);
+            await dbContext.SaveChangesAsync();
+        }
     }
 
     private static QuizSubmission CreateSyntheticSubmission(

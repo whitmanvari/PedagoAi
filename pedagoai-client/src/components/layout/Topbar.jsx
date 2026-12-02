@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { logout } from '../../store/authSlice';
 import { addToast, toggleSidebar } from '../../store/uiSlice';
 import RoleBadge from '../common/RoleBadge';
+import StudentGamificationHud from '../../features/gamification/StudentGamificationHud';
 
 export default function Topbar() {
   const dispatch = useDispatch();
@@ -42,7 +43,9 @@ export default function Topbar() {
         </div>
       </div>
 
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-2.5 sm:gap-3.5">
+        <StudentGamificationHud />
+
         <div className="flex items-center gap-3">
           <div className="hidden text-right sm:block">
             <p className="text-sm font-semibold text-slate-900">{fullName}</p>

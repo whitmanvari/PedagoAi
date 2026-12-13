@@ -831,7 +831,94 @@ namespace PedagoAI.DataAccess.Migrations
                             IsActive = true,
                             Name = "3 Günlük Seri",
                             XpBonus = 45
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000007"),
+                            Category = "Rekabet",
+                            Code = "DUEL_CHAMPION",
+                            CoinBonus = 0,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "İlk 1v1 bilgi düellosunu kazanarak arenada adını duyurdun.",
+                            DisplayOrder = 7,
+                            IconKey = "swords",
+                            IsActive = true,
+                            Name = "Arena Şampiyonu",
+                            XpBonus = 50
                         });
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.DuelChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChallengerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ChallengerScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ChallengerTimeSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ClassroomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OpponentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("OpponentScore")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OpponentTimeSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QuestionsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("StakeXp")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(40);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("TopicTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("WinnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WinnerId");
+
+                    b.HasIndex("ChallengerId", "Status");
+
+                    b.HasIndex("ClassroomId", "WinnerId");
+
+                    b.HasIndex("OpponentId", "Status");
+
+                    b.HasIndex("ClassroomId", "Status", "CreatedAt");
+
+                    b.ToTable("DuelChallenges", (string)null);
                 });
 
             modelBuilder.Entity("PedagoAI.Entities.Gamification.Quest", b =>
@@ -970,6 +1057,21 @@ namespace PedagoAI.DataAccess.Migrations
                             Title = "Haftalık Quiz Maratonu",
                             TriggerType = "QuizSubmitted",
                             XpReward = 100
+                        },
+                        new
+                        {
+                            Id = new Guid("c1000000-0000-0000-0000-000000000006"),
+                            Code = "WEEKLY_DUEL_WIN",
+                            CoinReward = 20,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "1 Bilgi Düellosu kazanarak haftalık arena görevini tamamla.",
+                            DisplayOrder = 6,
+                            IsActive = true,
+                            Period = "Weekly",
+                            TargetCount = 1,
+                            Title = "Arena Galibi",
+                            TriggerType = "DuelWon",
+                            XpReward = 45
                         });
                 });
 
@@ -2149,6 +2251,40 @@ namespace PedagoAI.DataAccess.Migrations
                     b.Navigation("Classroom");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("PedagoAI.Entities.Gamification.DuelChallenge", b =>
+                {
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Challenger")
+                        .WithMany()
+                        .HasForeignKey("ChallengerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.Classrooms.Classroom", "Classroom")
+                        .WithMany()
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Opponent")
+                        .WithMany()
+                        .HasForeignKey("OpponentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PedagoAI.Entities.Identity.ApplicationUser", "Winner")
+                        .WithMany()
+                        .HasForeignKey("WinnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Challenger");
+
+                    b.Navigation("Classroom");
+
+                    b.Navigation("Opponent");
+
+                    b.Navigation("Winner");
                 });
 
             modelBuilder.Entity("PedagoAI.Entities.Gamification.StudentBadge", b =>

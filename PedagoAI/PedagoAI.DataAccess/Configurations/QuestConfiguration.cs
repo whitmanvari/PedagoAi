@@ -118,6 +118,21 @@ public class QuestConfiguration : IEntityTypeConfiguration<Quest>
                 DisplayOrder = 5,
                 IsActive = true,
                 CreatedAt = SeedDate
+            },
+            new Quest
+            {
+                Id = Guid.Parse("c1000000-0000-0000-0000-000000000006"),
+                Code = "WEEKLY_DUEL_WIN",
+                Title = "Arena Galibi",
+                Description = "1 Bilgi Düellosu kazanarak haftalık arena görevini tamamla.",
+                Period = QuestPeriod.Weekly,
+                TriggerType = QuestTriggerType.DuelWon,
+                TargetCount = 1,
+                XpReward = 45,
+                CoinReward = 20,
+                DisplayOrder = 6,
+                IsActive = true,
+                CreatedAt = SeedDate
             });
     }
 }

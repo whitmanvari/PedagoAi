@@ -136,6 +136,8 @@ public class LeaderboardEntryDto
     public int CurrentStreak { get; set; }
     public int LongestStreak { get; set; }
     public int BadgeCount { get; set; }
+    public int DuelWins { get; set; }
+    public int DuelLosses { get; set; }
     public string SelectedMascotTheme { get; set; } = "default";
     public DateTime? LastActivityDate { get; set; }
     public bool IsCurrentUser { get; set; }
@@ -168,4 +170,103 @@ public class TeacherBonusResultDto
     public int NewLevel { get; set; }
     public string NewLeagueDisplayName { get; set; } = string.Empty;
     public DateTime AwardedAt { get; set; }
+}
+
+public class DuelQuestionDto
+{
+    public int Index { get; set; }
+    public string QuestionText { get; set; } = string.Empty;
+    public List<string> Options { get; set; } = new();
+    public string CorrectAnswer { get; set; } = string.Empty;
+    public string BloomLevel { get; set; } = string.Empty;
+    public string? Explanation { get; set; }
+}
+
+public class DuelChallengeDto
+{
+    public Guid Id { get; set; }
+    public Guid ClassroomId { get; set; }
+    public Guid ChallengerId { get; set; }
+    public string ChallengerName { get; set; } = string.Empty;
+    public Guid OpponentId { get; set; }
+    public string OpponentName { get; set; } = string.Empty;
+    public string TopicTitle { get; set; } = string.Empty;
+    public List<DuelQuestionDto> Questions { get; set; } = new();
+    public int ChallengerScore { get; set; }
+    public int ChallengerTimeSeconds { get; set; }
+    public int? OpponentScore { get; set; }
+    public int? OpponentTimeSeconds { get; set; }
+    public Guid? WinnerId { get; set; }
+    public string? WinnerName { get; set; }
+    public int StakeXp { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+}
+
+public class DuelStandingDto
+{
+    public int Rank { get; set; }
+    public Guid StudentId { get; set; }
+    public string StudentName { get; set; } = string.Empty;
+    public int Wins { get; set; }
+    public int Losses { get; set; }
+    public int Draws { get; set; }
+    public int TotalDuels { get; set; }
+    public double WinRate { get; set; }
+    public int TotalXp { get; set; }
+    public int Level { get; set; }
+    public string LeagueDisplayName { get; set; } = string.Empty;
+    public string SelectedMascotTheme { get; set; } = "default";
+    public bool IsCurrentUser { get; set; }
+}
+
+public class DuelOpponentOptionDto
+{
+    public Guid StudentId { get; set; }
+    public string StudentName { get; set; } = string.Empty;
+    public int TotalXp { get; set; }
+    public int Level { get; set; }
+    public string LeagueDisplayName { get; set; } = string.Empty;
+    public string SelectedMascotTheme { get; set; } = "default";
+    public int Wins { get; set; }
+    public int Losses { get; set; }
+}
+
+public class ClassroomDuelArenaDto
+{
+    public Guid ClassroomId { get; set; }
+    public string ClassroomName { get; set; } = string.Empty;
+    public List<DuelChallengeDto> IncomingChallenges { get; set; } = new();
+    public List<DuelChallengeDto> OutgoingChallenges { get; set; } = new();
+    public List<DuelChallengeDto> CompletedDuels { get; set; } = new();
+    public List<DuelStandingDto> Standings { get; set; } = new();
+    public List<DuelOpponentOptionDto> AvailableOpponents { get; set; } = new();
+    public List<DuelQuestionDto> SampleQuestions { get; set; } = new();
+}
+
+public class CreateDuelRequestDto
+{
+    public Guid OpponentId { get; set; }
+    public Guid? QuizId { get; set; }
+    public string? TopicTitle { get; set; }
+    public int ChallengerScore { get; set; }
+    public int ChallengerTimeSeconds { get; set; }
+    public int? StakeXp { get; set; }
+    public List<DuelQuestionDto>? Questions { get; set; }
+}
+
+public class AcceptDuelRequestDto
+{
+    public int OpponentScore { get; set; }
+    public int OpponentTimeSeconds { get; set; }
+}
+
+public class AcceptDuelResultDto
+{
+    public DuelChallengeDto Duel { get; set; } = new();
+    public bool IsDraw { get; set; }
+    public int WinnerXpAwarded { get; set; }
+    public int WinnerCoinsAwarded { get; set; }
+    public List<string> WinnerNewlyEarnedBadges { get; set; } = new();
 }

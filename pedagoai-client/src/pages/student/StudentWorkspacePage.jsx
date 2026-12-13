@@ -3,6 +3,7 @@ import { BarChart3, BookOpen, MessageSquare, Trophy, Users } from 'lucide-react'
 import ModuleCard from '../../components/common/ModuleCard';
 import PedagoMascot from '../../components/common/PedagoMascot';
 import NotebookNotesCarousel from '../../components/common/NotebookNotesCarousel';
+import MiniGameInviteBanner from '../../features/game/MiniGameInviteBanner';
 
 const STUDENT_NOTES = [
   {
@@ -136,6 +137,8 @@ export default function StudentWorkspacePage() {
           actionLabel="Yolculuğumu Aç"
         />
       </div>
+
+      <MiniGameInviteBanner />
 
       <NotebookNotesCarousel
         title="Öğrenme Notları ve Çalışma İpuçları"

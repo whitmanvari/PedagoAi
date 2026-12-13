@@ -45,6 +45,7 @@ public class PedagoDbContext : IdentityDbContext<ApplicationUser, IdentityRole<G
     public DbSet<RewardItem> RewardItems => Set<RewardItem>();
     public DbSet<StudentReward> StudentRewards => Set<StudentReward>();
     public DbSet<XpTransaction> XpTransactions => Set<XpTransaction>();
+    public DbSet<DuelChallenge> DuelChallenges => Set<DuelChallenge>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

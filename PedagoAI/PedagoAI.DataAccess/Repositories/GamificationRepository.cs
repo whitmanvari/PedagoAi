@@ -254,4 +254,65 @@ public class GamificationRepository : IGamificationRepository
                         && m.SenderRole == SocraticSenderRole.Student)
             .CountAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<DuelChallenge>> GetDuelsByClassroomAsync(
+        Guid classroomId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.DuelChallenges
+            .AsNoTracking()
+            .Include(d => d.Challenger)
+            .Include(d => d.Opponent)
+            .Include(d => d.Winner)
+            .Where(d => d.ClassroomId == classroomId)
+            .OrderByDescending(d => d.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<DuelChallenge?> GetDuelByIdAsync(
+        Guid duelId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.DuelChallenges
+            .Include(d => d.Classroom)
+            .Include(d => d.Challenger)
+            .Include(d => d.Opponent)
+            .Include(d => d.Winner)
+            .FirstOrDefaultAsync(d => d.Id == duelId, cancellationToken);
+    }
+
+    public async Task AddDuelAsync(DuelChallenge duel, CancellationToken cancellationToken = default)
+    {
+        await _context.DuelChallenges.AddAsync(duel, cancellationToken);
+    }
+
+    public async Task<Dictionary<Guid, (int Wins, int Losses)>> GetClassroomDuelRecordsAsync(
+        Guid classroomId,
+        CancellationToken cancellationToken = default)
+    {
+        var completed = await _context.DuelChallenges
+            .AsNoTracking()
+            .Where(d => d.ClassroomId == classroomId && d.Status == DuelStatus.Completed && d.WinnerId != null)
+            .Select(d => new { d.ChallengerId, d.OpponentId, WinnerId = d.WinnerId!.Value })
+            .ToListAsync(cancellationToken);
+
+        var stats = new Dictionary<Guid, (int Wins, int Losses)>();
+
+        foreach (var duel in completed)
+        {
+            var loserId = duel.WinnerId == duel.ChallengerId ? duel.OpponentId : duel.ChallengerId;
+
+            if (stats.TryGetValue(duel.WinnerId, out var w))
+                stats[duel.WinnerId] = (w.Wins + 1, w.Losses);
+            else
+                stats[duel.WinnerId] = (1, 0);
+
+            if (stats.TryGetValue(loserId, out var l))
+                stats[loserId] = (l.Wins, l.Losses + 1);
+            else
+                stats[loserId] = (0, 1);
+        }
+
+        return stats;
+    }
 }

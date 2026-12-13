@@ -35,4 +35,9 @@ public interface IGamificationRepository
 
     Task<int> CountHigherOrderBloomCorrectAnswersAsync(Guid studentId, CancellationToken cancellationToken = default);
     Task<int> CountStudentSocraticMessagesAsync(Guid studentId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<DuelChallenge>> GetDuelsByClassroomAsync(Guid classroomId, CancellationToken cancellationToken = default);
+    Task<DuelChallenge?> GetDuelByIdAsync(Guid duelId, CancellationToken cancellationToken = default);
+    Task AddDuelAsync(DuelChallenge duel, CancellationToken cancellationToken = default);
+    Task<Dictionary<Guid, (int Wins, int Losses)>> GetClassroomDuelRecordsAsync(Guid classroomId, CancellationToken cancellationToken = default);
 }

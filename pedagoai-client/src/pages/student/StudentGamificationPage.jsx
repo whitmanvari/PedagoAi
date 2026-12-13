@@ -28,6 +28,8 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import PedagoMascot from '../../components/common/PedagoMascot';
 import GamificationOnboardingModal from '../../features/gamification/GamificationOnboardingModal';
+import BartlePlayerProfileCard from '../../features/gamification/BartlePlayerProfileCard';
+import MiniGameInviteBanner from '../../features/game/MiniGameInviteBanner';
 import {
   getBadgeVisual,
   getLeagueMeta,
@@ -286,6 +288,10 @@ export default function StudentGamificationPage() {
           </div>
         </div>
       </div>
+
+      <BartlePlayerProfileCard profile={profile} />
+
+      <MiniGameInviteBanner compact />
 
       <section className="rounded-3xl border border-stone-200/90 bg-white/95 p-6 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-3">

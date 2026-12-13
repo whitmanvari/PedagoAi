@@ -62,4 +62,29 @@ public interface IGamificationService
         Guid misconceptionAnalysisId,
         Guid classroomId,
         CancellationToken cancellationToken = default);
+
+    Task<BusinessResult<ClassroomDuelArenaOutcome>> GetClassroomDuelsAsync(
+        Guid classroomId,
+        Guid userId,
+        string role,
+        CancellationToken cancellationToken = default);
+
+    Task<BusinessResult<DuelChallengeOutcome>> CreateDuelAsync(
+        Guid classroomId,
+        Guid challengerId,
+        Guid opponentId,
+        Guid? quizId,
+        string? topicTitle,
+        int challengerScore,
+        int challengerTimeSeconds,
+        int? stakeXp,
+        IReadOnlyList<DuelQuestionItem>? providedQuestions,
+        CancellationToken cancellationToken = default);
+
+    Task<BusinessResult<AcceptDuelOutcome>> AcceptDuelAsync(
+        Guid duelId,
+        Guid opponentId,
+        int opponentScore,
+        int opponentTimeSeconds,
+        CancellationToken cancellationToken = default);
 }

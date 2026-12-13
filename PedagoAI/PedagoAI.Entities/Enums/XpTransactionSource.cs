@@ -9,5 +9,6 @@ public enum XpTransactionSource
     QuestClaim = 5,
     BadgeBonus = 6,
     RewardPurchase = 7,
-    TeacherBonus = 8
+    TeacherBonus = 8,
+    DuelVictory = 9
 }

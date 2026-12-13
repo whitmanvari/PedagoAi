@@ -43,6 +43,24 @@ public interface IGamificationAppService
         Guid teacherId,
         AwardBonusXpRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<ApplicationResult<ClassroomDuelArenaDto>> GetClassroomDuelsAsync(
+        Guid classroomId,
+        Guid userId,
+        string role,
+        CancellationToken cancellationToken = default);
+
+    Task<ApplicationResult<DuelChallengeDto>> CreateDuelAsync(
+        Guid classroomId,
+        Guid challengerId,
+        CreateDuelRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    Task<ApplicationResult<AcceptDuelResultDto>> AcceptDuelAsync(
+        Guid duelId,
+        Guid opponentId,
+        AcceptDuelRequestDto request,
+        CancellationToken cancellationToken = default);
 }
 
 public class GamificationAppService : IGamificationAppService
@@ -50,15 +68,21 @@ public class GamificationAppService : IGamificationAppService
     private readonly IGamificationService _gamificationService;
     private readonly IValidator<CompleteOnboardingRequestDto> _onboardingValidator;
     private readonly IValidator<AwardBonusXpRequestDto> _bonusValidator;
+    private readonly IValidator<CreateDuelRequestDto> _createDuelValidator;
+    private readonly IValidator<AcceptDuelRequestDto> _acceptDuelValidator;
 
     public GamificationAppService(
         IGamificationService gamificationService,
         IValidator<CompleteOnboardingRequestDto> onboardingValidator,
-        IValidator<AwardBonusXpRequestDto> bonusValidator)
+        IValidator<AwardBonusXpRequestDto> bonusValidator,
+        IValidator<CreateDuelRequestDto> createDuelValidator,
+        IValidator<AcceptDuelRequestDto> acceptDuelValidator)
     {
         _gamificationService = gamificationService;
         _onboardingValidator = onboardingValidator;
         _bonusValidator = bonusValidator;
+        _createDuelValidator = createDuelValidator;
+        _acceptDuelValidator = acceptDuelValidator;
     }
 
     public async Task<ApplicationResult<GamificationProfileDto>> GetMyProfileAsync(
@@ -169,6 +193,8 @@ public class GamificationAppService : IGamificationAppService
                 CurrentStreak = e.CurrentStreak,
                 LongestStreak = e.LongestStreak,
                 BadgeCount = e.BadgeCount,
+                DuelWins = e.DuelWins,
+                DuelLosses = e.DuelLosses,
                 SelectedMascotTheme = e.SelectedMascotTheme,
                 LastActivityDate = e.LastActivityDate,
                 IsCurrentUser = e.IsCurrentUser
@@ -233,6 +259,170 @@ public class GamificationAppService : IGamificationAppService
         return new ApplicationResult<TeacherBonusResultDto>(
             result.StatusCode,
             ApiResponse<TeacherBonusResultDto>.Ok(dto, result.Message));
+    }
+
+    public async Task<ApplicationResult<ClassroomDuelArenaDto>> GetClassroomDuelsAsync(
+        Guid classroomId,
+        Guid userId,
+        string role,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _gamificationService.GetClassroomDuelsAsync(classroomId, userId, role, cancellationToken);
+        if (!result.IsSuccess || result.Data is null)
+            return Failure<ClassroomDuelArenaDto>(result.StatusCode, result.ErrorCode, result.Message);
+
+        var data = result.Data;
+        var dto = new ClassroomDuelArenaDto
+        {
+            ClassroomId = data.ClassroomId,
+            ClassroomName = data.ClassroomName,
+            IncomingChallenges = data.IncomingChallenges.Select(MapDuel).ToList(),
+            OutgoingChallenges = data.OutgoingChallenges.Select(MapDuel).ToList(),
+            CompletedDuels = data.CompletedDuels.Select(MapDuel).ToList(),
+            Standings = data.Standings.Select(s => new DuelStandingDto
+            {
+                Rank = s.Rank,
+                StudentId = s.StudentId,
+                StudentName = s.StudentName,
+                Wins = s.Wins,
+                Losses = s.Losses,
+                Draws = s.Draws,
+                TotalDuels = s.TotalDuels,
+                WinRate = s.WinRate,
+                TotalXp = s.TotalXp,
+                Level = s.Level,
+                LeagueDisplayName = s.LeagueDisplayName,
+                SelectedMascotTheme = s.SelectedMascotTheme,
+                IsCurrentUser = s.IsCurrentUser
+            }).ToList(),
+            AvailableOpponents = data.AvailableOpponents.Select(o => new DuelOpponentOptionDto
+            {
+                StudentId = o.StudentId,
+                StudentName = o.StudentName,
+                TotalXp = o.TotalXp,
+                Level = o.Level,
+                LeagueDisplayName = o.LeagueDisplayName,
+                SelectedMascotTheme = o.SelectedMascotTheme,
+                Wins = o.Wins,
+                Losses = o.Losses
+            }).ToList(),
+            SampleQuestions = data.SampleQuestions.Select(MapDuelQuestion).ToList()
+        };
+
+        return new ApplicationResult<ClassroomDuelArenaDto>(200, ApiResponse<ClassroomDuelArenaDto>.Ok(dto));
+    }
+
+    public async Task<ApplicationResult<DuelChallengeDto>> CreateDuelAsync(
+        Guid classroomId,
+        Guid challengerId,
+        CreateDuelRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var validation = await _createDuelValidator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+            return ValidationError<DuelChallengeDto>(validation.ToDictionary());
+
+        var providedQuestions = request.Questions?
+            .Select(q => new DuelQuestionItem(
+                q.Index,
+                q.QuestionText,
+                q.Options,
+                q.CorrectAnswer,
+                q.BloomLevel,
+                q.Explanation))
+            .ToList();
+
+        var result = await _gamificationService.CreateDuelAsync(
+            classroomId,
+            challengerId,
+            request.OpponentId,
+            request.QuizId,
+            request.TopicTitle,
+            request.ChallengerScore,
+            request.ChallengerTimeSeconds,
+            request.StakeXp,
+            providedQuestions,
+            cancellationToken);
+
+        if (!result.IsSuccess || result.Data is null)
+            return Failure<DuelChallengeDto>(result.StatusCode, result.ErrorCode, result.Message);
+
+        return new ApplicationResult<DuelChallengeDto>(
+            result.StatusCode,
+            ApiResponse<DuelChallengeDto>.Ok(MapDuel(result.Data), result.Message));
+    }
+
+    public async Task<ApplicationResult<AcceptDuelResultDto>> AcceptDuelAsync(
+        Guid duelId,
+        Guid opponentId,
+        AcceptDuelRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var validation = await _acceptDuelValidator.ValidateAsync(request, cancellationToken);
+        if (!validation.IsValid)
+            return ValidationError<AcceptDuelResultDto>(validation.ToDictionary());
+
+        var result = await _gamificationService.AcceptDuelAsync(
+            duelId,
+            opponentId,
+            request.OpponentScore,
+            request.OpponentTimeSeconds,
+            cancellationToken);
+
+        if (!result.IsSuccess || result.Data is null)
+            return Failure<AcceptDuelResultDto>(result.StatusCode, result.ErrorCode, result.Message);
+
+        var data = result.Data;
+        var dto = new AcceptDuelResultDto
+        {
+            Duel = MapDuel(data.Duel),
+            IsDraw = data.IsDraw,
+            WinnerXpAwarded = data.WinnerXpAwarded,
+            WinnerCoinsAwarded = data.WinnerCoinsAwarded,
+            WinnerNewlyEarnedBadges = data.WinnerNewlyEarnedBadges.ToList()
+        };
+
+        return new ApplicationResult<AcceptDuelResultDto>(
+            result.StatusCode,
+            ApiResponse<AcceptDuelResultDto>.Ok(dto, result.Message));
+    }
+
+    private static DuelChallengeDto MapDuel(DuelChallengeOutcome d)
+    {
+        return new DuelChallengeDto
+        {
+            Id = d.Id,
+            ClassroomId = d.ClassroomId,
+            ChallengerId = d.ChallengerId,
+            ChallengerName = d.ChallengerName,
+            OpponentId = d.OpponentId,
+            OpponentName = d.OpponentName,
+            TopicTitle = d.TopicTitle,
+            Questions = d.Questions.Select(MapDuelQuestion).ToList(),
+            ChallengerScore = d.ChallengerScore,
+            ChallengerTimeSeconds = d.ChallengerTimeSeconds,
+            OpponentScore = d.OpponentScore,
+            OpponentTimeSeconds = d.OpponentTimeSeconds,
+            WinnerId = d.WinnerId,
+            WinnerName = d.WinnerName,
+            StakeXp = d.StakeXp,
+            Status = d.Status,
+            CreatedAt = d.CreatedAt,
+            CompletedAt = d.CompletedAt
+        };
+    }
+
+    private static DuelQuestionDto MapDuelQuestion(DuelQuestionItem q)
+    {
+        return new DuelQuestionDto
+        {
+            Index = q.Index,
+            QuestionText = q.QuestionText,
+            Options = q.Options.ToList(),
+            CorrectAnswer = q.CorrectAnswer,
+            BloomLevel = q.BloomLevel,
+            Explanation = q.Explanation
+        };
     }
 
     private static GamificationActionResultDto MapAction(GamificationActionOutcome outcome)

@@ -1,4 +1,5 @@
-using System.Globalization;
+﻿using System.Globalization;
+using System.Text.Json;
 using PedagoAI.Business.Common;
 using PedagoAI.DataAccess.Repositories;
 using PedagoAI.DataAccess.UnitOfWork;
@@ -19,6 +20,15 @@ public class GamificationService : IGamificationService
     private const int SocraticInteractionCoins = 5;
     private const int MisconceptionReviewXp = 20;
     private const int MisconceptionReviewCoins = 10;
+    private const int DefaultDuelStakeXp = 40;
+    private const int DuelWinnerCoins = 20;
+    private const int DuelQuestionCount = 5;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
 
     private static readonly HashSet<string> StarterMascotThemes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -28,17 +38,59 @@ public class GamificationService : IGamificationService
         "owl"
     };
 
+    private static readonly IReadOnlyList<DuelQuestionItem> BuiltInBoteQuestionPool =
+    [
+        new(
+            1,
+            "Bloom Taksonomisi'nin en üst bilişsel basamağı aşağıdakilerden hangisidir?",
+            ["Hatırlama", "Uygulama", "Analiz", "Yaratma"],
+            "Yaratma",
+            "Remember",
+            "Yenilenmiş Bloom Taksonomisi'nde bilişsel basamaklar Hatırlama'dan Yaratma'ya doğru sıralanır."),
+        new(
+            2,
+            "Sokratik öğretim yönteminde yapay zeka asistanının temel yaklaşımı ne olmalıdır?",
+            ["Doğrudan nihai cevabı vermek", "Yönlendirici sorularla öğrencinin keşfetmesini sağlamak", "Yalnızca tanım ezberletmek", "Öğrenci sorularını yanıtsız bırakmak"],
+            "Yönlendirici sorularla öğrencinin keşfetmesini sağlamak",
+            "Understand",
+            "Sokratik yaklaşım, öğrencinin üstbilişsel düşünme becerilerini aşamalı sorularla harekete geçirir."),
+        new(
+            3,
+            "Bir algoritmanın zaman karmaşıklığı O(log n) ise aşağıdaki hangi arama yöntemi bu karmaşıklığa örnektir?",
+            ["Doğrusal arama (Linear Search)", "İkili arama (Binary Search)", "Kabarcık sıralama (Bubble Sort)", "Seçmeli sıralama (Selection Sort)"],
+            "İkili arama (Binary Search)",
+            "Apply",
+            "Sıralı bir dizide her adımda arama uzayını yarıya indiren ikili arama O(log n) karmaşıklığındadır."),
+        new(
+            4,
+            "Öğretim tasarımında biçimlendirici değerlendirmenin (formative assessment) temel amacı nedir?",
+            ["Dönem sonu yalnızca karne notu vermek", "Öğrenme süreci devam ederken kavram yanılgılarını tespit edip geri bildirim sunmak", "Öğrencileri sadece sıralamak", "Ders süresini kısaltmak"],
+            "Öğrenme süreci devam ederken kavram yanılgılarını tespit edip geri bildirim sunmak",
+            "Analyze",
+            "Biçimlendirici değerlendirme, öğretimi süreç içinde iyileştirmek ve öğrenme boşluklarını kapatmak için yapılır."),
+        new(
+            5,
+            "Eğitim verilerinde öğrenci gizliliğini korumak için yapay zeka modellerine veri göndermeden önce hangi işlem uygulanmalıdır?",
+            ["Verileri şifresiz paylaşmak", "Kişisel tanımlayıcı verileri (PII) anonimleştirmek", "Öğrenci e-postalarını prompt içine eklemek", "Tüm yanıtları herkese açık yayınlamak"],
+            "Kişisel tanımlayıcı verileri (PII) anonimleştirmek",
+            "Evaluate",
+            "Kişisel verilerin korunması kapsamında ad, soyad ve e-posta gibi tanımlayıcılar model çağrısı öncesinde maskelenmelidir.")
+    ];
+
     private readonly IGamificationRepository _gamificationRepository;
     private readonly IClassroomRepository _classroomRepository;
+    private readonly IAssessmentRepository _assessmentRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public GamificationService(
         IGamificationRepository gamificationRepository,
         IClassroomRepository classroomRepository,
+        IAssessmentRepository assessmentRepository,
         IUnitOfWork unitOfWork)
     {
         _gamificationRepository = gamificationRepository;
         _classroomRepository = classroomRepository;
+        _assessmentRepository = assessmentRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -320,6 +372,7 @@ public class GamificationService : IGamificationService
         var profiles = await _gamificationRepository.GetProfilesByStudentIdsAsync(studentIds, cancellationToken);
         var profileByStudent = profiles.ToDictionary(p => p.StudentId);
         var badgeCounts = await _gamificationRepository.GetBadgeCountsByStudentIdsAsync(studentIds, cancellationToken);
+        var duelRecords = await _gamificationRepository.GetClassroomDuelRecordsAsync(classroomId, cancellationToken);
         var completedQuests = await _gamificationRepository.GetCompletedQuestCountByStudentIdsAsync(studentIds, cancellationToken);
         var totalBonusXp = await _gamificationRepository.GetTotalTeacherBonusXpForClassroomAsync(classroomId, cancellationToken);
 
@@ -327,6 +380,7 @@ public class GamificationService : IGamificationService
         {
             profileByStudent.TryGetValue(member.StudentId, out var profile);
             badgeCounts.TryGetValue(member.StudentId, out var badgeCount);
+            duelRecords.TryGetValue(member.StudentId, out var duelRecord);
 
             var studentName = member.Student is not null
                 ? $"{member.Student.FirstName} {member.Student.LastName}".Trim()
@@ -345,6 +399,8 @@ public class GamificationService : IGamificationService
                 CurrentStreak = profile?.CurrentStreak ?? 0,
                 LongestStreak = profile?.LongestStreak ?? 0,
                 BadgeCount = badgeCount,
+                DuelWins = duelRecord.Wins,
+                DuelLosses = duelRecord.Losses,
                 SelectedMascotTheme = profile?.SelectedMascotTheme ?? "default",
                 LastActivityDate = profile?.LastActivityDate
             };
@@ -368,6 +424,8 @@ public class GamificationService : IGamificationService
                 entry.CurrentStreak,
                 entry.LongestStreak,
                 entry.BadgeCount,
+                entry.DuelWins,
+                entry.DuelLosses,
                 entry.SelectedMascotTheme,
                 entry.LastActivityDate,
                 entry.StudentId == userId))
@@ -647,6 +705,355 @@ public class GamificationService : IGamificationService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<BusinessResult<ClassroomDuelArenaOutcome>> GetClassroomDuelsAsync(
+        Guid classroomId,
+        Guid userId,
+        string role,
+        CancellationToken cancellationToken = default)
+    {
+        var classroom = await _classroomRepository.GetDetailByIdAsync(classroomId, cancellationToken);
+        if (classroom is null)
+            return BusinessResult<ClassroomDuelArenaOutcome>.Failure(404, "CLASSROOM_NOT_FOUND", "Sınıf bulunamadı.");
+
+        if (string.Equals(role, AppRoles.Teacher, StringComparison.OrdinalIgnoreCase))
+        {
+            if (classroom.TeacherId != userId)
+                return BusinessResult<ClassroomDuelArenaOutcome>.Failure(403, "FORBIDDEN_ACCESS", "Bu sınıfın düello arenasına erişim yetkiniz yok.");
+        }
+        else if (string.Equals(role, AppRoles.Student, StringComparison.OrdinalIgnoreCase))
+        {
+            var isMember = !classroom.IsArchived && classroom.Members.Any(m => m.StudentId == userId && m.IsActive);
+            if (!isMember)
+                return BusinessResult<ClassroomDuelArenaOutcome>.Failure(403, "FORBIDDEN_ACCESS", "Bu sınıfa aktif kaydınız bulunmuyor.");
+        }
+        else
+        {
+            return BusinessResult<ClassroomDuelArenaOutcome>.Failure(403, "FORBIDDEN_ACCESS", "Bu kaynağa erişim yetkiniz yok.");
+        }
+
+        var activeMembers = await _classroomRepository.GetActiveMembersAsync(classroomId, cancellationToken);
+        var studentIds = activeMembers.Select(m => m.StudentId).ToList();
+        var profiles = await _gamificationRepository.GetProfilesByStudentIdsAsync(studentIds, cancellationToken);
+        var profileByStudent = profiles.ToDictionary(p => p.StudentId);
+
+        var duels = await _gamificationRepository.GetDuelsByClassroomAsync(classroomId, cancellationToken);
+
+        var incoming = duels
+            .Where(d => d.Status == DuelStatus.Pending && d.OpponentId == userId)
+            .OrderByDescending(d => d.CreatedAt)
+            .Select(MapDuelOutcome)
+            .ToList();
+
+        var outgoing = duels
+            .Where(d => d.Status == DuelStatus.Pending && d.ChallengerId == userId)
+            .OrderByDescending(d => d.CreatedAt)
+            .Select(MapDuelOutcome)
+            .ToList();
+
+        var completed = duels
+            .Where(d => d.Status == DuelStatus.Completed)
+            .OrderByDescending(d => d.CompletedAt ?? d.CreatedAt)
+            .Take(20)
+            .Select(MapDuelOutcome)
+            .ToList();
+
+        var winsMap = new Dictionary<Guid, int>();
+        var lossesMap = new Dictionary<Guid, int>();
+        var drawsMap = new Dictionary<Guid, int>();
+
+        foreach (var duel in duels.Where(d => d.Status == DuelStatus.Completed))
+        {
+            if (duel.WinnerId.HasValue)
+            {
+                var winnerId = duel.WinnerId.Value;
+                var loserId = winnerId == duel.ChallengerId ? duel.OpponentId : duel.ChallengerId;
+                winsMap[winnerId] = winsMap.GetValueOrDefault(winnerId) + 1;
+                lossesMap[loserId] = lossesMap.GetValueOrDefault(loserId) + 1;
+            }
+            else
+            {
+                drawsMap[duel.ChallengerId] = drawsMap.GetValueOrDefault(duel.ChallengerId) + 1;
+                drawsMap[duel.OpponentId] = drawsMap.GetValueOrDefault(duel.OpponentId) + 1;
+            }
+        }
+
+        var rawStandings = activeMembers.Select(member =>
+        {
+            profileByStudent.TryGetValue(member.StudentId, out var profile);
+            var wins = winsMap.GetValueOrDefault(member.StudentId);
+            var losses = lossesMap.GetValueOrDefault(member.StudentId);
+            var draws = drawsMap.GetValueOrDefault(member.StudentId);
+            var totalDuels = wins + losses + draws;
+            var winRate = totalDuels > 0 ? Math.Round(wins * 100.0 / totalDuels, 1) : 0;
+            var name = member.Student is not null
+                ? $"{member.Student.FirstName} {member.Student.LastName}".Trim()
+                : "Öğrenci";
+            var league = profile?.League ?? GamificationLeague.Kasif;
+
+            return new
+            {
+                member.StudentId,
+                StudentName = name,
+                Wins = wins,
+                Losses = losses,
+                Draws = draws,
+                TotalDuels = totalDuels,
+                WinRate = winRate,
+                TotalXp = profile?.TotalXp ?? 0,
+                Level = profile?.Level ?? 1,
+                LeagueDisplayName = GetLeagueDisplayName(league),
+                SelectedMascotTheme = profile?.SelectedMascotTheme ?? "default"
+            };
+        })
+        .OrderByDescending(x => x.Wins)
+        .ThenBy(x => x.Losses)
+        .ThenByDescending(x => x.TotalXp)
+        .ThenBy(x => x.StudentName, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+        var standings = rawStandings
+            .Select((s, idx) => new DuelStandingOutcome(
+                idx + 1,
+                s.StudentId,
+                s.StudentName,
+                s.Wins,
+                s.Losses,
+                s.Draws,
+                s.TotalDuels,
+                s.WinRate,
+                s.TotalXp,
+                s.Level,
+                s.LeagueDisplayName,
+                s.SelectedMascotTheme,
+                s.StudentId == userId))
+            .ToList();
+
+        var availableOpponents = rawStandings
+            .Where(s => s.StudentId != userId)
+            .Select(s => new DuelOpponentOptionOutcome(
+                s.StudentId,
+                s.StudentName,
+                s.TotalXp,
+                s.Level,
+                s.LeagueDisplayName,
+                s.SelectedMascotTheme,
+                s.Wins,
+                s.Losses))
+            .ToList();
+
+        var (sampleQuestions, _) = await BuildDuelQuestionPackAsync(classroomId, null, cancellationToken);
+
+        return BusinessResult<ClassroomDuelArenaOutcome>.Success(
+            new ClassroomDuelArenaOutcome(
+                classroom.Id,
+                classroom.Name,
+                incoming,
+                outgoing,
+                completed,
+                standings,
+                availableOpponents,
+                sampleQuestions));
+    }
+
+    public async Task<BusinessResult<DuelChallengeOutcome>> CreateDuelAsync(
+        Guid classroomId,
+        Guid challengerId,
+        Guid opponentId,
+        Guid? quizId,
+        string? topicTitle,
+        int challengerScore,
+        int challengerTimeSeconds,
+        int? stakeXp,
+        IReadOnlyList<DuelQuestionItem>? providedQuestions,
+        CancellationToken cancellationToken = default)
+    {
+        if (challengerId == opponentId)
+            return BusinessResult<DuelChallengeOutcome>.Failure(400, "INVALID_OPPONENT", "Kendinize meydan okuyamazsınız.");
+
+        var classroom = await _classroomRepository.GetDetailByIdAsync(classroomId, cancellationToken);
+        if (classroom is null)
+            return BusinessResult<DuelChallengeOutcome>.Failure(404, "CLASSROOM_NOT_FOUND", "Sınıf bulunamadı.");
+
+        if (classroom.IsArchived)
+            return BusinessResult<DuelChallengeOutcome>.Failure(400, "CLASSROOM_ARCHIVED", "Arşivlenmiş sınıfta bilgi düellosu başlatılamaz.");
+
+        var activeMembers = await _classroomRepository.GetActiveMembersAsync(classroomId, cancellationToken);
+        var challengerMember = activeMembers.FirstOrDefault(m => m.StudentId == challengerId);
+        if (challengerMember is null)
+            return BusinessResult<DuelChallengeOutcome>.Failure(403, "FORBIDDEN_ACCESS", "Bu sınıfa aktif kaydınız bulunmuyor.");
+
+        var opponentMember = activeMembers.FirstOrDefault(m => m.StudentId == opponentId);
+        if (opponentMember is null)
+            return BusinessResult<DuelChallengeOutcome>.Failure(404, "OPPONENT_NOT_IN_CLASSROOM", "Seçilen rakip öğrenci bu sınıfta aktif kayıtlı değil.");
+
+        IReadOnlyList<DuelQuestionItem> questions;
+        string? resolvedTopicFromQuiz = null;
+
+        if (providedQuestions is not null && providedQuestions.Count == DuelQuestionCount)
+        {
+            questions = providedQuestions
+                .Select((q, i) => new DuelQuestionItem(
+                    i + 1,
+                    q.QuestionText.Trim(),
+                    q.Options.Select(o => o.Trim()).Where(o => o.Length > 0).ToList(),
+                    q.CorrectAnswer.Trim(),
+                    string.IsNullOrWhiteSpace(q.BloomLevel) ? "Understand" : q.BloomLevel.Trim(),
+                    string.IsNullOrWhiteSpace(q.Explanation) ? null : q.Explanation.Trim()))
+                .ToList();
+        }
+        else
+        {
+            var pack = await BuildDuelQuestionPackAsync(classroomId, quizId, cancellationToken);
+            questions = pack.Questions;
+            resolvedTopicFromQuiz = pack.TopicTitle;
+        }
+
+        var finalTopic = !string.IsNullOrWhiteSpace(topicTitle)
+            ? topicTitle.Trim()
+            : !string.IsNullOrWhiteSpace(resolvedTopicFromQuiz)
+                ? resolvedTopicFromQuiz
+                : $"{classroom.Subject} Bilgi Düellosu";
+
+        if (finalTopic.Length > 200)
+            finalTopic = finalTopic[..200];
+
+        var duel = new DuelChallenge
+        {
+            ClassroomId = classroomId,
+            ChallengerId = challengerId,
+            OpponentId = opponentId,
+            TopicTitle = finalTopic,
+            QuestionsJson = JsonSerializer.Serialize(questions, JsonOptions),
+            ChallengerScore = Math.Clamp(challengerScore, 0, DuelQuestionCount),
+            ChallengerTimeSeconds = Math.Max(1, challengerTimeSeconds),
+            StakeXp = stakeXp ?? DefaultDuelStakeXp,
+            Status = DuelStatus.Pending
+        };
+
+        await _gamificationRepository.AddDuelAsync(duel, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var saved = await _gamificationRepository.GetDuelByIdAsync(duel.Id, cancellationToken) ?? duel;
+        return BusinessResult<DuelChallengeOutcome>.Success(
+            MapDuelOutcome(saved),
+            201,
+            "1v1 bilgi düellosu meydan okuması gönderildi.");
+    }
+
+    public async Task<BusinessResult<AcceptDuelOutcome>> AcceptDuelAsync(
+        Guid duelId,
+        Guid opponentId,
+        int opponentScore,
+        int opponentTimeSeconds,
+        CancellationToken cancellationToken = default)
+    {
+        var duel = await _gamificationRepository.GetDuelByIdAsync(duelId, cancellationToken);
+        if (duel is null)
+            return BusinessResult<AcceptDuelOutcome>.Failure(404, "DUEL_NOT_FOUND", "Düello kaydı bulunamadı.");
+
+        if (duel.OpponentId != opponentId)
+            return BusinessResult<AcceptDuelOutcome>.Failure(403, "FORBIDDEN_ACCESS", "Yalnızca size gönderilen meydan okumaları kabul edebilirsiniz.");
+
+        if (duel.Status != DuelStatus.Pending)
+            return BusinessResult<AcceptDuelOutcome>.Failure(409, "DUEL_ALREADY_COMPLETED", "Bu düello daha önce tamamlandı.");
+
+        if (duel.Classroom is null || duel.Classroom.IsArchived)
+            return BusinessResult<AcceptDuelOutcome>.Failure(400, "CLASSROOM_ARCHIVED", "Arşivlenmiş sınıftaki düello tamamlanamaz.");
+
+        var member = await _classroomRepository.GetMemberAsync(duel.ClassroomId, opponentId, cancellationToken);
+        if (member is null || !member.IsActive)
+            return BusinessResult<AcceptDuelOutcome>.Failure(403, "FORBIDDEN_ACCESS", "Bu sınıfa aktif kaydınız bulunmuyor.");
+
+        var now = DateTime.UtcNow;
+        var clampedScore = Math.Clamp(opponentScore, 0, DuelQuestionCount);
+        var clampedTime = Math.Max(1, opponentTimeSeconds);
+
+        duel.OpponentScore = clampedScore;
+        duel.OpponentTimeSeconds = clampedTime;
+        duel.Status = DuelStatus.Completed;
+        duel.CompletedAt = now;
+
+        Guid? winnerId = null;
+        if (duel.ChallengerScore > clampedScore)
+        {
+            winnerId = duel.ChallengerId;
+        }
+        else if (clampedScore > duel.ChallengerScore)
+        {
+            winnerId = duel.OpponentId;
+        }
+        else if (duel.ChallengerTimeSeconds < clampedTime)
+        {
+            winnerId = duel.ChallengerId;
+        }
+        else if (clampedTime < duel.ChallengerTimeSeconds)
+        {
+            winnerId = duel.OpponentId;
+        }
+
+        duel.WinnerId = winnerId;
+
+        var winnerXpAwarded = 0;
+        var winnerCoinsAwarded = 0;
+        var newlyEarnedBadges = new List<string>();
+
+        if (winnerId.HasValue)
+        {
+            winnerXpAwarded = duel.StakeXp > 0 ? duel.StakeXp : DefaultDuelStakeXp;
+            winnerCoinsAwarded = DuelWinnerCoins;
+
+            var winnerProfile = await GetOrCreateProfileAsync(winnerId.Value, cancellationToken);
+            await EnsureActiveQuestsAsync(winnerId.Value, now, cancellationToken);
+
+            ApplyXpAndCoins(winnerProfile, winnerXpAwarded, winnerCoinsAwarded);
+            UpdateStreak(winnerProfile, now);
+
+            await _gamificationRepository.AddXpTransactionAsync(new XpTransaction
+            {
+                StudentId = winnerId.Value,
+                XpDelta = winnerXpAwarded,
+                CoinDelta = winnerCoinsAwarded,
+                SourceType = XpTransactionSource.DuelVictory,
+                Reason = $"'{duel.TopicTitle}' 1v1 bilgi düellosunu kazandın.",
+                ReferenceId = duel.Id,
+                ClassroomId = duel.ClassroomId
+            }, cancellationToken);
+
+            await IncrementQuestProgressAsync(winnerId.Value, now, QuestTriggerType.DuelWon, 1, cancellationToken);
+
+            newlyEarnedBadges = await EvaluateBadgesAsync(
+                winnerProfile,
+                now,
+                isLearningActivity: true,
+                quizAccuracyRatio: null,
+                checkedHigherOrderBloom: false,
+                checkedMisconceptionReview: false,
+                checkedSocratic: false,
+                cancellationToken,
+                checkedDuelWin: true);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var completedDuel = await _gamificationRepository.GetDuelByIdAsync(duel.Id, cancellationToken) ?? duel;
+        var isDraw = !winnerId.HasValue;
+        var message = isDraw
+            ? "Düello berabere tamamlandı! İki oyuncu da aynı skor ve sürede bitirdi."
+            : winnerId == opponentId
+                ? $"Tebrikler! Düelloyu kazandın ve +{winnerXpAwarded} XP, +{winnerCoinsAwarded} PedagoPuan elde ettin."
+                : "Düello tamamlandı! Rakibin bu karşılaşmayı kazandı.";
+
+        return BusinessResult<AcceptDuelOutcome>.Success(
+            new AcceptDuelOutcome(
+                MapDuelOutcome(completedDuel),
+                isDraw,
+                winnerXpAwarded,
+                winnerCoinsAwarded,
+                newlyEarnedBadges),
+            200,
+            message);
+    }
+
     private async Task<StudentGamificationProfile> GetOrCreateProfileAsync(
         Guid studentId,
         CancellationToken cancellationToken)
@@ -753,7 +1160,8 @@ public class GamificationService : IGamificationService
         bool checkedHigherOrderBloom,
         bool checkedMisconceptionReview,
         bool checkedSocratic,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool checkedDuelWin = false)
     {
         var activeBadges = await _gamificationRepository.GetActiveBadgesAsync(cancellationToken);
         var earnedBadges = await _gamificationRepository.GetStudentBadgesAsync(profile.StudentId, cancellationToken);
@@ -793,6 +1201,9 @@ public class GamificationService : IGamificationService
 
         if (profile.CurrentStreak >= 3 && !earnedCodes.Contains("STREAK_3"))
             eligibleCodes.Add("STREAK_3");
+
+        if (checkedDuelWin && !earnedCodes.Contains("DUEL_CHAMPION"))
+            eligibleCodes.Add("DUEL_CHAMPION");
 
         var newlyEarnedNames = new List<string>();
         foreach (var badge in activeBadges)
@@ -998,5 +1409,142 @@ public class GamificationService : IGamificationService
         var isoYear = ISOWeek.GetYear(utcNow);
         var isoWeek = ISOWeek.GetWeekOfYear(utcNow);
         return $"{isoYear}-W{isoWeek:D2}";
+    }
+
+    private async Task<(IReadOnlyList<DuelQuestionItem> Questions, string? TopicTitle)> BuildDuelQuestionPackAsync(
+        Guid classroomId,
+        Guid? quizId,
+        CancellationToken cancellationToken)
+    {
+        var quizzes = await _assessmentRepository.GetPublishedQuizzesByClassroomAsync(classroomId, cancellationToken);
+        var candidateQuizzes = quizzes.AsEnumerable();
+        string? resolvedTopic = null;
+
+        if (quizId.HasValue)
+        {
+            var selectedQuiz = quizzes.FirstOrDefault(q => q.Id == quizId.Value);
+            if (selectedQuiz is not null)
+            {
+                resolvedTopic = string.IsNullOrWhiteSpace(selectedQuiz.Topic) ? selectedQuiz.Title : selectedQuiz.Topic;
+                candidateQuizzes = new[] { selectedQuiz }.Concat(quizzes.Where(q => q.Id != selectedQuiz.Id));
+            }
+        }
+        else if (quizzes.Count > 0)
+        {
+            var latestQuiz = quizzes[0];
+            resolvedTopic = string.IsNullOrWhiteSpace(latestQuiz.Topic) ? latestQuiz.Title : latestQuiz.Topic;
+        }
+
+        var selectedQuestions = new List<DuelQuestionItem>();
+        foreach (var quiz in candidateQuizzes)
+        {
+            foreach (var question in quiz.Questions.OrderBy(q => q.OrderIndex))
+            {
+                if (question.QuestionType == QuestionType.ShortAnswer)
+                    continue;
+
+                var options = DeserializeOptions(question.OptionsJson);
+                if (options.Count < 2)
+                    continue;
+
+                selectedQuestions.Add(new DuelQuestionItem(
+                    selectedQuestions.Count + 1,
+                    question.QuestionText,
+                    options,
+                    question.CorrectAnswer,
+                    question.BloomLevel.ToString(),
+                    question.Explanation));
+
+                if (selectedQuestions.Count == DuelQuestionCount)
+                    break;
+            }
+
+            if (selectedQuestions.Count == DuelQuestionCount)
+                break;
+        }
+
+        if (selectedQuestions.Count < DuelQuestionCount)
+        {
+            foreach (var fallback in BuiltInBoteQuestionPool)
+            {
+                if (selectedQuestions.Count == DuelQuestionCount)
+                    break;
+
+                selectedQuestions.Add(new DuelQuestionItem(
+                    selectedQuestions.Count + 1,
+                    fallback.QuestionText,
+                    fallback.Options,
+                    fallback.CorrectAnswer,
+                    fallback.BloomLevel,
+                    fallback.Explanation));
+            }
+        }
+
+        return (selectedQuestions, resolvedTopic);
+    }
+
+    private static DuelChallengeOutcome MapDuelOutcome(DuelChallenge entity)
+    {
+        var challengerName = entity.Challenger is not null
+            ? $"{entity.Challenger.FirstName} {entity.Challenger.LastName}".Trim()
+            : "Öğrenci";
+        var opponentName = entity.Opponent is not null
+            ? $"{entity.Opponent.FirstName} {entity.Opponent.LastName}".Trim()
+            : "Öğrenci";
+        var winnerName = entity.Winner is not null
+            ? $"{entity.Winner.FirstName} {entity.Winner.LastName}".Trim()
+            : entity.WinnerId.HasValue
+                ? (entity.WinnerId == entity.ChallengerId ? challengerName : opponentName)
+                : null;
+
+        return new DuelChallengeOutcome(
+            entity.Id,
+            entity.ClassroomId,
+            entity.ChallengerId,
+            challengerName,
+            entity.OpponentId,
+            opponentName,
+            entity.TopicTitle,
+            DeserializeDuelQuestions(entity.QuestionsJson),
+            entity.ChallengerScore,
+            entity.ChallengerTimeSeconds,
+            entity.OpponentScore,
+            entity.OpponentTimeSeconds,
+            entity.WinnerId,
+            winnerName,
+            entity.StakeXp,
+            entity.Status.ToString(),
+            entity.CreatedAt,
+            entity.CompletedAt);
+    }
+
+    private static List<string> DeserializeOptions(string? optionsJson)
+    {
+        if (string.IsNullOrWhiteSpace(optionsJson))
+            return new List<string>();
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<string>>(optionsJson, JsonOptions) ?? new List<string>();
+        }
+        catch
+        {
+            return new List<string>();
+        }
+    }
+
+    private static IReadOnlyList<DuelQuestionItem> DeserializeDuelQuestions(string? questionsJson)
+    {
+        if (string.IsNullOrWhiteSpace(questionsJson))
+            return Array.Empty<DuelQuestionItem>();
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<DuelQuestionItem>>(questionsJson, JsonOptions) ?? new List<DuelQuestionItem>();
+        }
+        catch
+        {
+            return Array.Empty<DuelQuestionItem>();
+        }
     }
 }

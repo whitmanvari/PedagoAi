@@ -24,6 +24,8 @@ import StudentQuizTakePage from '../pages/student/StudentQuizTakePage';
 import StudentExitTicketPage from '../pages/student/StudentExitTicketPage';
 import StudentProgressPage from '../pages/student/StudentProgressPage';
 import StudentGamificationPage from '../pages/student/StudentGamificationPage';
+import StudentMiniGamePage from '../pages/student/StudentMiniGamePage';
+import StudentDuelArenaPage from '../pages/student/StudentDuelArenaPage';
 import StudentSocraticAssistantPage from '../pages/student/StudentSocraticAssistantPage';
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
 import AdminUsersPage from '../pages/admin/AdminUsersPage';
@@ -88,6 +90,8 @@ export const router = createBrowserRouter([
               { path: '/student/exit-tickets/:exitTicketId', element: <StudentExitTicketPage /> },
               { path: '/student/progress', element: <StudentProgressPage /> },
               { path: '/student/journey', element: <StudentGamificationPage /> },
+              { path: '/student/game', element: <StudentMiniGamePage /> },
+              { path: '/student/duels', element: <StudentDuelArenaPage /> },
               { path: '/student/socratic', element: <StudentSocraticAssistantPage /> },
               {
                 path: '/student/classrooms/:classroomId/socratic',

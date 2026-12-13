@@ -35,4 +35,19 @@ export const gamificationService = {
     const response = await apiClient.post(`/gamification/classrooms/${classroomId}/award-bonus`, payload);
     return response.data;
   },
+
+  async getClassroomDuels(classroomId) {
+    const response = await apiClient.get(`/gamification/classrooms/${classroomId}/duels`);
+    return response.data;
+  },
+
+  async createDuel(classroomId, payload) {
+    const response = await apiClient.post(`/gamification/classrooms/${classroomId}/duels`, payload);
+    return response.data;
+  },
+
+  async acceptDuel(duelId, payload) {
+    const response = await apiClient.post(`/gamification/duels/${duelId}/accept`, payload);
+    return response.data;
+  },
 };

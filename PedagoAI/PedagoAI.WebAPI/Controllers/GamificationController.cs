@@ -118,6 +118,50 @@ public class GamificationController : ControllerBase
         return StatusCode(result.StatusCode, result.Response);
     }
 
+    [HttpGet("classrooms/{classroomId:guid}/duels")]
+    [Authorize(Roles = $"{AppRoles.Teacher},{AppRoles.Student}")]
+    [ProducesResponseType(typeof(ApiResponse<ClassroomDuelArenaDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetClassroomDuels(
+        [FromRoute] Guid classroomId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetCurrentUser(out var userId, out var role))
+            return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Geçersiz kimlik bilgisi."));
+
+        var result = await _gamificationAppService.GetClassroomDuelsAsync(classroomId, userId, role, cancellationToken);
+        return StatusCode(result.StatusCode, result.Response);
+    }
+
+    [HttpPost("classrooms/{classroomId:guid}/duels")]
+    [Authorize(Roles = AppRoles.Student)]
+    [ProducesResponseType(typeof(ApiResponse<DuelChallengeDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateDuel(
+        [FromRoute] Guid classroomId,
+        [FromBody] CreateDuelRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetCurrentUser(out var userId, out _))
+            return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Geçersiz kimlik bilgisi."));
+
+        var result = await _gamificationAppService.CreateDuelAsync(classroomId, userId, request, cancellationToken);
+        return StatusCode(result.StatusCode, result.Response);
+    }
+
+    [HttpPost("duels/{duelId:guid}/accept")]
+    [Authorize(Roles = AppRoles.Student)]
+    [ProducesResponseType(typeof(ApiResponse<AcceptDuelResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> AcceptDuel(
+        [FromRoute] Guid duelId,
+        [FromBody] AcceptDuelRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetCurrentUser(out var userId, out _))
+            return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Geçersiz kimlik bilgisi."));
+
+        var result = await _gamificationAppService.AcceptDuelAsync(duelId, userId, request, cancellationToken);
+        return StatusCode(result.StatusCode, result.Response);
+    }
+
     private bool TryGetCurrentUser(out Guid userId, out string role)
     {
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier)

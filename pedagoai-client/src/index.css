@@ -210,3 +210,164 @@
 .animate-modal-pop {
   animation: modal-pop-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+@keyframes game-char-idle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes game-char-attack-right {
+  0% {
+    transform: translateX(0px) scale(1);
+    filter: drop-shadow(0 6px 12px rgba(99, 102, 241, 0.22));
+  }
+  35% {
+    transform: translateX(22px) scale(1.08) rotate(3deg);
+    filter: drop-shadow(0 0 22px rgba(250, 204, 21, 0.72));
+  }
+  65% {
+    transform: translateX(14px) scale(1.04) rotate(1deg);
+    filter: drop-shadow(0 0 16px rgba(99, 102, 241, 0.55));
+  }
+  100% {
+    transform: translateX(0px) scale(1);
+    filter: drop-shadow(0 6px 12px rgba(99, 102, 241, 0.18));
+  }
+}
+
+@keyframes game-char-attack-left {
+  0% {
+    transform: translateX(0px) scale(1);
+  }
+  35% {
+    transform: translateX(-22px) scale(1.08) rotate(-3deg);
+    filter: drop-shadow(0 0 20px rgba(244, 63, 94, 0.6));
+  }
+  100% {
+    transform: translateX(0px) scale(1);
+  }
+}
+
+@keyframes game-char-hit {
+  0%,
+  100% {
+    transform: translateX(0px) rotate(0deg);
+    filter: none;
+  }
+  20% {
+    transform: translateX(-9px) rotate(-4deg);
+    filter: brightness(1.18) drop-shadow(0 0 14px rgba(244, 63, 94, 0.65));
+  }
+  45% {
+    transform: translateX(9px) rotate(4deg);
+    filter: brightness(1.12) drop-shadow(0 0 12px rgba(244, 63, 94, 0.5));
+  }
+  70% {
+    transform: translateX(-5px) rotate(-2deg);
+  }
+}
+
+@keyframes game-char-cheer {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-13px) scale(1.07) rotate(-4deg);
+    filter: drop-shadow(0 10px 18px rgba(245, 158, 11, 0.45));
+  }
+  60% {
+    transform: translateY(-6px) scale(1.03) rotate(3deg);
+  }
+}
+
+@keyframes game-energy-beam {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.1);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  80% {
+    opacity: 0.95;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1.04);
+  }
+}
+
+@keyframes game-beam-orb {
+  0% {
+    left: 6%;
+    opacity: 0.9;
+    transform: translateY(-50%) scale(0.75);
+  }
+  75% {
+    left: 90%;
+    opacity: 1;
+    transform: translateY(-50%) scale(1.25);
+  }
+  100% {
+    left: 96%;
+    opacity: 0;
+    transform: translateY(-50%) scale(1.6);
+  }
+}
+
+@keyframes game-card-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+.animate-game-idle {
+  animation: game-char-idle 3.2s ease-in-out infinite;
+}
+
+.animate-game-attack-right {
+  animation: game-char-attack-right 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-game-attack-left {
+  animation: game-char-attack-left 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-game-hit {
+  animation: game-char-hit 0.52s ease-in-out forwards;
+}
+
+.animate-game-cheer {
+  animation: game-char-cheer 0.85s ease-in-out infinite;
+}
+
+.animate-game-beam {
+  transform-origin: left center;
+  animation: game-energy-beam 0.65s ease-out forwards;
+}
+
+.animate-game-orb {
+  animation: game-beam-orb 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-game-card-shake {
+  animation: game-card-shake 0.36s ease-in-out;
+}

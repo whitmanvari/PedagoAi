@@ -6,15 +6,20 @@ import {
   AlertCircle,
   ArrowRight,
   Award,
+  Crown,
   Flame,
   Gift,
   Medal,
   RefreshCw,
+  Swords,
   Trophy,
   Users,
   Zap,
 } from 'lucide-react';
-import { fetchClassroomLeaderboard } from '../../store/gamificationSlice';
+import {
+  fetchClassroomDuelArena,
+  fetchClassroomLeaderboard,
+} from '../../store/gamificationSlice';
 import Button from '../../components/common/Button';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
@@ -41,21 +46,28 @@ export default function ClassroomLeaderboardPanel({
   isArchived = false,
 }) {
   const dispatch = useDispatch();
-  const { leaderboardsByClassroom, leaderboardLoading, leaderboardError } = useSelector(
-    (state) => state.gamification
-  );
+  const {
+    leaderboardsByClassroom,
+    leaderboardLoading,
+    leaderboardError,
+    duelArenasByClassroom,
+  } = useSelector((state) => state.gamification);
 
   const [bonusModalOpen, setBonusModalOpen] = useState(false);
   const [selectedStudentForBonus, setSelectedStudentForBonus] = useState(null);
 
   const leaderboard = leaderboardsByClassroom[classroomId] || null;
+  const duelArena = duelArenasByClassroom[classroomId] || null;
   const isTeacher = variant === 'teacher';
 
   useEffect(() => {
     if (classroomId) {
       dispatch(fetchClassroomLeaderboard(classroomId));
+      if (isTeacher) {
+        dispatch(fetchClassroomDuelArena(classroomId));
+      }
     }
-  }, [dispatch, classroomId]);
+  }, [dispatch, classroomId, isTeacher]);
 
   const openBonusModal = (entry = null) => {
     setSelectedStudentForBonus(entry);
@@ -105,6 +117,20 @@ export default function ClassroomLeaderboardPanel({
       : 0;
   const leagueDistribution = summary.leagueDistribution || {};
 
+  const totalCompletedDuels = duelArena
+    ? (duelArena.completedDuels || []).length
+    : Math.round(entries.reduce((sum, e) => sum + (e.duelWins || 0) + (e.duelLosses || 0), 0) / 2);
+
+  const topDuelWinnerFromArena = (duelArena?.standings || []).find((s) => (s.wins || 0) > 0) || null;
+  const topDuelWinnerFromEntries = [...entries]
+    .filter((e) => (e.duelWins || 0) > 0)
+    .sort((a, b) => (b.duelWins || 0) - (a.duelWins || 0))[0] || null;
+
+  const topDuelWinnerName =
+    topDuelWinnerFromArena?.studentName || topDuelWinnerFromEntries?.studentName || null;
+  const topDuelWinnerCount =
+    topDuelWinnerFromArena?.wins ?? topDuelWinnerFromEntries?.duelWins ?? 0;
+
   return (
     <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
@@ -118,15 +144,18 @@ export default function ClassroomLeaderboardPanel({
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
             {isTeacher
-              ? 'Öğrencilerin son 7 günlük aktifliği, lig dağılımı ve akademik katılım puanları.'
-              : 'Düzenli quiz çözerek, Sokratik sorgulama yaparak ve görevlerini tamamlayarak sınıfında yüksel.'}
+              ? 'Öğrencilerin son 7 günlük aktifliği, lig dağılımı, bilgi düellosu etkinliği ve akademik katılım puanları.'
+              : 'Düzenli quiz çözerek, Sokratik sorgulama yaparak ve bilgi düellolarını kazanarak tahta yüksel.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="ghost"
-            onClick={() => dispatch(fetchClassroomLeaderboard(classroomId))}
+            onClick={() => {
+              dispatch(fetchClassroomLeaderboard(classroomId));
+              if (isTeacher) dispatch(fetchClassroomDuelArena(classroomId));
+            }}
             loading={leaderboardLoading}
           >
             <RefreshCw className="h-4 w-4" />
@@ -139,20 +168,29 @@ export default function ClassroomLeaderboardPanel({
             </Button>
           )}
           {!isTeacher && (
-            <Link
-              to="/student/journey"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
-            >
-              Yolculuğumu Gör
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <>
+              <Link
+                to={`/student/duels?classroomId=${classroomId}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+              >
+                <Swords className="h-3.5 w-3.5" />
+                Düello Arenası
+              </Link>
+              <Link
+                to="/student/journey"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
+              >
+                Yolculuğumu Gör
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </>
           )}
         </div>
       </div>
 
       {isTeacher && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <div className="rounded-xl border border-stone-200/90 bg-[#FAF8F4] p-4">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
                 <span>Son 7 Gün Aktiflik</span>
@@ -203,6 +241,22 @@ export default function ClassroomLeaderboardPanel({
                 <span className="text-sm font-medium text-slate-500">XP</span>
               </p>
               <p className="mt-1 text-[11px] text-slate-500">Sınıf içi akademik takdir toplamı</p>
+            </div>
+
+            <div className="rounded-xl border border-stone-200/90 bg-[#FAF8F4] p-4">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>Sınıf Bilgi Düelloları</span>
+                <Swords className="h-4 w-4 text-rose-600" />
+              </div>
+              <p className="mt-2 text-2xl font-bold text-slate-900">
+                {totalCompletedDuels}{' '}
+                <span className="text-sm font-medium text-slate-500">düello</span>
+              </p>
+              <p className="mt-1 truncate text-[11px] text-slate-500">
+                {topDuelWinnerName
+                  ? `Lider: ${topDuelWinnerName} (${topDuelWinnerCount}G)`
+                  : 'Henüz tamamlanan düello yok'}
+              </p>
             </div>
           </div>
 
@@ -257,6 +311,7 @@ export default function ClassroomLeaderboardPanel({
                 const league = getLeagueMeta(entry.league);
                 const rankStyle =
                   RANK_BADGE_STYLES[entry.rank] || 'border-slate-200 bg-slate-50 text-slate-700';
+                const isThroneHolder = !isTeacher && entry.rank === 1;
 
                 return (
                   <div
@@ -264,16 +319,26 @@ export default function ClassroomLeaderboardPanel({
                     className={`rounded-2xl border p-4 transition-colors ${
                       entry.isCurrentUser
                         ? 'border-indigo-300 bg-indigo-50/45 ring-1 ring-indigo-200'
-                        : 'border-stone-200 bg-[#FDFCF9]'
+                        : isThroneHolder
+                          ? 'border-amber-300 bg-gradient-to-br from-amber-50/80 via-[#FDFCF9] to-white'
+                          : 'border-stone-200 bg-[#FDFCF9]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${rankStyle}`}
-                      >
-                        <Medal className="h-3.5 w-3.5" />
-                        {entry.rank}. Sıra
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${rankStyle}`}
+                        >
+                          <Medal className="h-3.5 w-3.5" />
+                          {entry.rank}. Sıra
+                        </span>
+                        {isThroneHolder && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+                            <Crown className="h-3 w-3" />
+                            Taht Sahibi
+                          </span>
+                        )}
+                      </div>
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${league.badgeClass}`}
                       >
@@ -302,9 +367,9 @@ export default function ClassroomLeaderboardPanel({
                         <Flame className="h-3.5 w-3.5" />
                         {entry.currentStreak} gün
                       </span>
-                      <span className="inline-flex items-center gap-1 text-slate-600">
-                        <Award className="h-3.5 w-3.5" />
-                        {entry.badgeCount}
+                      <span className="inline-flex items-center gap-1 text-rose-700">
+                        <Swords className="h-3.5 w-3.5" />
+                        {entry.duelWins ?? 0}G/{entry.duelLosses ?? 0}M
                       </span>
                     </div>
                   </div>
@@ -322,14 +387,18 @@ export default function ClassroomLeaderboardPanel({
                   <th className="pb-3 pr-4">Lig &amp; Seviye</th>
                   <th className="pb-3 pr-4 text-right">Toplam XP</th>
                   <th className="pb-3 pr-4 text-right">Seri</th>
+                  <th className="pb-3 pr-4 text-right">Düello</th>
                   <th className="pb-3 pr-4 text-right">Rozet</th>
                   {isTeacher && <th className="pb-3 pr-4">Son Etkinlik</th>}
                   {isTeacher && !isArchived && <th className="pb-3 text-right">Takdir</th>}
+                  {!isTeacher && !isArchived && <th className="pb-3 text-right">Düello</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {entries.map((entry) => {
                   const league = getLeagueMeta(entry.league);
+                  const isThroneHolder = !isTeacher && entry.rank === 1;
+
                   return (
                     <tr
                       key={entry.studentId}
@@ -350,11 +419,17 @@ export default function ClassroomLeaderboardPanel({
                         </span>
                       </td>
                       <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold text-slate-900">{entry.studentName}</span>
                           {entry.isCurrentUser && (
                             <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">
                               Sen
+                            </span>
+                          )}
+                          {isThroneHolder && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                              <Crown className="h-3 w-3 text-amber-600" />
+                              Taht Sahibi
                             </span>
                           )}
                         </div>
@@ -379,6 +454,9 @@ export default function ClassroomLeaderboardPanel({
                         {entry.currentStreak} gün
                       </td>
                       <td className="py-3 pr-4 text-right text-xs font-semibold text-slate-700">
+                        {entry.duelWins ?? 0}G / {entry.duelLosses ?? 0}M
+                      </td>
+                      <td className="py-3 pr-4 text-right text-xs font-semibold text-slate-700">
                         {entry.badgeCount}
                       </td>
                       {isTeacher && (
@@ -396,6 +474,21 @@ export default function ClassroomLeaderboardPanel({
                             <Gift className="h-3.5 w-3.5" />
                             Bonus XP
                           </button>
+                        </td>
+                      )}
+                      {!isTeacher && !isArchived && (
+                        <td className="py-3 text-right">
+                          {entry.isCurrentUser ? (
+                            <span className="text-xs text-slate-400">—</span>
+                          ) : (
+                            <Link
+                              to={`/student/duels?classroomId=${classroomId}&opponentId=${entry.studentId}`}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-600 hover:text-white"
+                            >
+                              <Swords className="h-3.5 w-3.5" />
+                              Meydan Oku
+                            </Link>
+                          )}
                         </td>
                       )}
                     </tr>

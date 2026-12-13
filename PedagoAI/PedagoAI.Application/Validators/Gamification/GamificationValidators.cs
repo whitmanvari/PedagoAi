@@ -43,3 +43,38 @@ public class AwardBonusXpRequestValidator : AbstractValidator<AwardBonusXpReques
             .MaximumLength(300).WithMessage("Gerekçe en fazla 300 karakter olabilir.");
     }
 }
+
+public class CreateDuelRequestValidator : AbstractValidator<CreateDuelRequestDto>
+{
+    public CreateDuelRequestValidator()
+    {
+        RuleFor(x => x.OpponentId)
+            .NotEmpty().WithMessage("Rakip öğrenci seçimi zorunludur.");
+
+        RuleFor(x => x.TopicTitle)
+            .MaximumLength(200).WithMessage("Konu başlığı en fazla 200 karakter olabilir.")
+            .When(x => !string.IsNullOrWhiteSpace(x.TopicTitle));
+
+        RuleFor(x => x.ChallengerScore)
+            .InclusiveBetween(0, 5).WithMessage("Düello skoru 0 ile 5 arasında olmalıdır.");
+
+        RuleFor(x => x.ChallengerTimeSeconds)
+            .InclusiveBetween(1, 3600).WithMessage("Düello süresi 1 ile 3600 saniye arasında olmalıdır.");
+
+        RuleFor(x => x.StakeXp)
+            .InclusiveBetween(10, 100).WithMessage("Düello XP ödülü 10 ile 100 arasında olmalıdır.")
+            .When(x => x.StakeXp.HasValue);
+    }
+}
+
+public class AcceptDuelRequestValidator : AbstractValidator<AcceptDuelRequestDto>
+{
+    public AcceptDuelRequestValidator()
+    {
+        RuleFor(x => x.OpponentScore)
+            .InclusiveBetween(0, 5).WithMessage("Düello skoru 0 ile 5 arasında olmalıdır.");
+
+        RuleFor(x => x.OpponentTimeSeconds)
+            .InclusiveBetween(1, 3600).WithMessage("Düello süresi 1 ile 3600 saniye arasında olmalıdır.");
+    }
+}

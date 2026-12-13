@@ -11,6 +11,7 @@ import {
   Rocket,
   Search,
   Sparkles,
+  Swords,
   Target,
   Trees,
   Trophy,
@@ -108,6 +109,11 @@ export const BADGE_ICON_MAP = {
     tone: 'bg-orange-100 text-orange-700',
     cardClass: 'border-orange-200/80 bg-gradient-to-br from-orange-50/90 via-white to-[#FDFCF9]',
   },
+  swords: {
+    icon: Swords,
+    tone: 'bg-rose-100 text-rose-700',
+    cardClass: 'border-rose-200/80 bg-gradient-to-br from-rose-50/90 via-white to-[#FDFCF9]',
+  },
 };
 
 export const getBadgeVisual = (iconKey) =>
@@ -141,6 +147,7 @@ export const TRANSACTION_SOURCE_LABELS = {
   BadgeBonus: 'Rozet Bonusu',
   TeacherBonus: 'Öğretmen Bonusu',
   RewardPurchase: 'Ödül Vitrini',
+  DuelVictory: 'Düello Galibiyeti',
 };
 
 export const ONBOARDING_GOALS = [

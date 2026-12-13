@@ -48,6 +48,8 @@ public record LeaderboardEntryOutcome(
     int CurrentStreak,
     int LongestStreak,
     int BadgeCount,
+    int DuelWins,
+    int DuelLosses,
     string SelectedMascotTheme,
     DateTime? LastActivityDate,
     bool IsCurrentUser);
@@ -82,3 +84,73 @@ public record TeacherBonusOutcome(
     int NewLevel,
     string NewLeagueDisplayName,
     DateTime AwardedAt);
+
+public record DuelQuestionItem(
+    int Index,
+    string QuestionText,
+    IReadOnlyList<string> Options,
+    string CorrectAnswer,
+    string BloomLevel,
+    string? Explanation);
+
+public record DuelChallengeOutcome(
+    Guid Id,
+    Guid ClassroomId,
+    Guid ChallengerId,
+    string ChallengerName,
+    Guid OpponentId,
+    string OpponentName,
+    string TopicTitle,
+    IReadOnlyList<DuelQuestionItem> Questions,
+    int ChallengerScore,
+    int ChallengerTimeSeconds,
+    int? OpponentScore,
+    int? OpponentTimeSeconds,
+    Guid? WinnerId,
+    string? WinnerName,
+    int StakeXp,
+    string Status,
+    DateTime CreatedAt,
+    DateTime? CompletedAt);
+
+public record DuelStandingOutcome(
+    int Rank,
+    Guid StudentId,
+    string StudentName,
+    int Wins,
+    int Losses,
+    int Draws,
+    int TotalDuels,
+    double WinRate,
+    int TotalXp,
+    int Level,
+    string LeagueDisplayName,
+    string SelectedMascotTheme,
+    bool IsCurrentUser);
+
+public record DuelOpponentOptionOutcome(
+    Guid StudentId,
+    string StudentName,
+    int TotalXp,
+    int Level,
+    string LeagueDisplayName,
+    string SelectedMascotTheme,
+    int Wins,
+    int Losses);
+
+public record ClassroomDuelArenaOutcome(
+    Guid ClassroomId,
+    string ClassroomName,
+    IReadOnlyList<DuelChallengeOutcome> IncomingChallenges,
+    IReadOnlyList<DuelChallengeOutcome> OutgoingChallenges,
+    IReadOnlyList<DuelChallengeOutcome> CompletedDuels,
+    IReadOnlyList<DuelStandingOutcome> Standings,
+    IReadOnlyList<DuelOpponentOptionOutcome> AvailableOpponents,
+    IReadOnlyList<DuelQuestionItem> SampleQuestions);
+
+public record AcceptDuelOutcome(
+    DuelChallengeOutcome Duel,
+    bool IsDraw,
+    int WinnerXpAwarded,
+    int WinnerCoinsAwarded,
+    IReadOnlyList<string> WinnerNewlyEarnedBadges);

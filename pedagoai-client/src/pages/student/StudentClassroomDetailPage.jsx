@@ -177,7 +177,11 @@ export default function StudentClassroomDetailPage() {
         )}
       </div>
 
-      <ClassroomLeaderboardPanel classroomId={classroomId} variant="student" />
+      <ClassroomLeaderboardPanel
+        classroomId={classroomId}
+        variant="student"
+        isArchived={classroom.isArchived}
+      />
 
       {contentLoading ? (
         <LoadingSpinner message="Yayınlanan ders içerikleri ve quizler yükleniyor..." />

@@ -224,6 +224,76 @@ export const awardClassroomBonusXp = createAsyncThunk(
   }
 );
 
+export const fetchClassroomDuelArena = createAsyncThunk(
+  'gamification/fetchClassroomDuelArena',
+  async (classroomId, { rejectWithValue }) => {
+    try {
+      const response = await gamificationService.getClassroomDuels(classroomId);
+      if (!response?.success || !response?.data) {
+        return rejectWithValue({
+          message: response?.message || 'Düello arenası yüklenemedi.',
+        });
+      }
+      return { classroomId, data: response.data };
+    } catch (error) {
+      return rejectWithValue(extractError(error, 'Düello arenası bilgileri alınamadı.'));
+    }
+  }
+);
+
+export const createDuelChallenge = createAsyncThunk(
+  'gamification/createDuelChallenge',
+  async ({ classroomId, payload }, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await gamificationService.createDuel(classroomId, payload);
+      if (!response?.success || !response?.data) {
+        return rejectWithValue({
+          message: response?.message || 'Meydan okuma gönderilemedi.',
+          errors: response?.errors || null,
+        });
+      }
+      dispatch(fetchClassroomDuelArena(classroomId));
+      return {
+        data: response.data,
+        message: response.message,
+      };
+    } catch (error) {
+      return rejectWithValue(extractError(error, 'Düello meydan okuması oluşturulurken hata oluştu.'));
+    }
+  }
+);
+
+export const acceptDuelChallenge = createAsyncThunk(
+  'gamification/acceptDuelChallenge',
+  async ({ duelId, classroomId, payload }, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await gamificationService.acceptDuel(duelId, payload);
+      if (!response?.success || !response?.data) {
+        return rejectWithValue({
+          message: response?.message || 'Düello sonucu kaydedilemedi.',
+          errors: response?.errors || null,
+        });
+      }
+      if (classroomId) {
+        dispatch(fetchClassroomDuelArena(classroomId));
+        dispatch(fetchClassroomLeaderboard(classroomId));
+      }
+      dispatch(
+        fetchMyGamificationProfile({
+          triggerCelebration: true,
+          contextLabel: '1v1 Bilgi Düellosu Tamamlandı!',
+        })
+      );
+      return {
+        data: response.data,
+        message: response.message,
+      };
+    } catch (error) {
+      return rejectWithValue(extractError(error, 'Düello kabul edilirken hata oluştu.'));
+    }
+  }
+);
+
 const initialState = {
   profile: null,
   profileLoading: false,
@@ -235,6 +305,10 @@ const initialState = {
   leaderboardLoading: false,
   leaderboardError: null,
   bonusSubmitting: false,
+  duelArenasByClassroom: {},
+  duelArenaLoading: false,
+  duelArenaError: null,
+  duelSubmitting: false,
   celebrationQueue: [],
   onboardingDismissed: false,
 };
@@ -418,6 +492,37 @@ const gamificationSlice = createSlice({
       })
       .addCase(awardClassroomBonusXp.rejected, (state) => {
         state.bonusSubmitting = false;
+      })
+      .addCase(fetchClassroomDuelArena.pending, (state) => {
+        state.duelArenaLoading = true;
+        state.duelArenaError = null;
+      })
+      .addCase(fetchClassroomDuelArena.fulfilled, (state, action) => {
+        state.duelArenaLoading = false;
+        state.duelArenaError = null;
+        state.duelArenasByClassroom[action.payload.classroomId] = action.payload.data;
+      })
+      .addCase(fetchClassroomDuelArena.rejected, (state, action) => {
+        state.duelArenaLoading = false;
+        state.duelArenaError = action.payload?.message || 'Düello arenası yüklenemedi.';
+      })
+      .addCase(createDuelChallenge.pending, (state) => {
+        state.duelSubmitting = true;
+      })
+      .addCase(createDuelChallenge.fulfilled, (state) => {
+        state.duelSubmitting = false;
+      })
+      .addCase(createDuelChallenge.rejected, (state) => {
+        state.duelSubmitting = false;
+      })
+      .addCase(acceptDuelChallenge.pending, (state) => {
+        state.duelSubmitting = true;
+      })
+      .addCase(acceptDuelChallenge.fulfilled, (state) => {
+        state.duelSubmitting = false;
+      })
+      .addCase(acceptDuelChallenge.rejected, (state) => {
+        state.duelSubmitting = false;
       });
   },
 });

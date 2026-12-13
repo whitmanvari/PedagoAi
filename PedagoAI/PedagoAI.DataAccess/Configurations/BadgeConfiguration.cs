@@ -124,6 +124,20 @@ public class BadgeConfiguration : IEntityTypeConfiguration<Badge>
                 DisplayOrder = 6,
                 IsActive = true,
                 CreatedAt = SeedDate
+            },
+            new Badge
+            {
+                Id = Guid.Parse("b1000000-0000-0000-0000-000000000007"),
+                Code = "DUEL_CHAMPION",
+                Name = "Arena Şampiyonu",
+                Description = "İlk 1v1 bilgi düellosunu kazanarak arenada adını duyurdun.",
+                IconKey = "swords",
+                Category = "Rekabet",
+                XpBonus = 50,
+                CoinBonus = 0,
+                DisplayOrder = 7,
+                IsActive = true,
+                CreatedAt = SeedDate
             });
     }
 }
